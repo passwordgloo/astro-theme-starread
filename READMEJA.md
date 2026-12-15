@@ -28,17 +28,24 @@
 - 🌙 ダーク/パステルカラーのテーマが自働的に切り替えられます
 − 🏷️ ラベルと分類支持
 - 📊 記事の統計と著者情報を表示します。
+- 🗂️ 単一のコンテンツコレクション：frontmatter の `layout` で blog / doc / post / page を切り替えます
+- 🔗 パーマリンク + `translationKey` により、`/xxe3df` と `/en/3d84G3` を相互にマッピングできます
 
 ## 📂 プロジェクト構造
 
 ```text
 /
 ├── src/
-│   ├── components/     # コンポーネントファイル
-│   ├── content/        # コンテンツ設定
-│   ├── layouts/        # レイアウトテンプレート
+│   ├── components/     # コンポーネント
+│   ├── content/        # Markdown コンテンツ
+│   ├── layouts/        # レイアウト（blog / doc / post / page）
+│   ├── lib/            # i18n・コンテンツ解析・パーマリンク
 │   ├── pages/          # ページルート
-│   └── styles/         # スタイルファイル
+│   ├── search/         # 検索実装（ローカル / Algolia）
+│   ├── styles/         # スタイル
+│   ├── types/          # 型宣言
+│   └── index.ts        # 単一の公開エントリ
+├── scripts/            # ビルドスクリプト（検索インデックス・frontmatter）
 ├── public/             # 静的資産
 └── dist/               # ビルド出力
 ```
@@ -140,7 +147,7 @@ yarn add astro-theme-starread
 ```astro
 ---
 // node_modules のテーマからコンポーネントを直接インポート
-import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
+import { NavBar, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
 ---
 
 <html>
@@ -153,15 +160,12 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
     <!-- node_modules の NavBar コンポーネントを使用 -->
     <NavBar />
     
-    <!-- node_modules の ThemeToggle コンポーネントを使用 -->
-    <ThemeToggle />
-    
     <article>
       <!-- 属性を持つ ArticleInfo コンポーネントを使用 -->
       <ArticleInfo 
         title="私の記事"
         date="2024-01-01"
-        author="作者名"
+        tags={['技術']}
       />
       <p>記事の内容...</p>
     </article>
@@ -169,7 +173,7 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
     <aside>
       <!-- サイドバーコンポーネントを使用 -->
       <AuthorWidget />
-      <TagCloud />
+      <TagCloud tagCounts={{ 技術: 3 }} />
     </aside>
   </body>
 </html>
@@ -180,25 +184,52 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
 ```astro
 ---
 // node_modules のテーマからレイアウトを直接インポート
-import { article as ArticleLayout } from 'astro-theme-starread';
+import { Article } from 'astro-theme-starread';
 
-// node_modules からのレイアウトを適用
-export const layout = ArticleLayout;
-
-// コンテンツ
-export const content = {
-  title: "私のブログ記事",
-  date: "2024-01-01",
-  author: "作者名",
-  tags: ["技術", "ブログ"]
+// コンポーネントとして利用し、解析済みのエントリを渡します
+const entry = {
+  id: 'hello',
+  lang: 'zh',
+  layout: 'blog',
+  permalink: 'hello',
+  url: '/hello',
+  title: '私のブログ記事',
+  cover: '/defaultCover.jpg',
+  categories: ['技術'],
+  tags: ['技術'],
+  words: 0,
 };
 ---
 
-<!-- このコンテンツは node_modules のレイアウト内でレンダリングされます -->
-<main>
-  <p>これは私のブログ記事の内容です。テーマの記事レイアウト内でレンダリングされます。</p>
-</main>
+<Article item={entry}>
+  <p>これは私のブログ記事の内容です。</p>
+</Article>
 ```
+
+## 🗂️ コンテンツとレイアウト
+
+すべての Markdown は `src/content` に置かれ、単一の `content` コレクションに属します。
+**レイアウトはディレクトリではなく frontmatter で決まります**：
+
+```md
+---
+title: クイックスタート
+layout: blog              # blog | doc | post | page
+permalink: xxe3df         # パーマリンク（省略時は自動生成）
+translationKey: getting-started   # 言語間リンク用キー（省略時は言語を除いたパス）
+---
+```
+
+| `layout` | レイアウト | 左サイドバー |
+| :-- | :-- | :-- |
+| `blog` | 単一記事 | なし |
+| `doc` | ドキュメントコレクション | ファイル構造から自動生成 |
+| `post` | 記事コレクション | frontmatter の `sidebar` で指定 |
+| `page` | 空白ページ | なし（完全カスタム） |
+
+- レイアウト名は変更できます：`collections.layouts` で `blog` を `article` に変え、`layout: article` と書きます。
+- すべての記事はパーマリンクで配信されます：既定言語は `/xxe3df`、英語は `/en/3d84G3`。
+- ファイル名は中国語でも構いません。`scripts/AutoUpdateFrontmatter.js` が `layout`・`permalink`・`date` を補完します。
 
 ## 🧞 コマンド
 
@@ -208,7 +239,6 @@ export const content = {
 | `pnpm dev`               | ローカル開発サーバー `localhost:4321` を起動する |
 | `pnpm preview`           | ローカルでビルド結果をプレビューする               |
 | `pnpm algolia`           | データをAlgolia検索にプッシュする                  |
-| `pnpm release`           | バージョン管理（バージョン番号の更新、コミットの生成など） |
 
 ## 🔍 検索
 
@@ -252,22 +282,29 @@ ALGOLIA_WRITE_API_KEY=あなたの書き込みAPIキー（インデックスア�
 
 ## ⚙️ カスタム設定
 
-ルートディレクトリの`starread.config.ts`ファイルを編集することで、ウェブサイトのタイトル、ナビゲーションメニュー、作者情報、サイドバーコンポーネントの表示など、テーマ設定をカスタマイズできます。
+ルートディレクトリの `starread.config.ts` を編集すると、サイト情報・ナビゲーション・サイドバー・ウィジェット・検索方法・レイアウト名をカスタマイズできます。1 つの言語の文言は `locales` の同じエントリにまとまっています。
 
-設定例：
 ```typescript
-// ウェブサイトのタイトルを変更
-site: {
-  title: '私のブログ',
-  // ...その他の設定
-}
-
-// ナビゲーションメニューをカスタマイズ
-nav: [
-  { name: '首页', href: '/' },
-  { name: '关于', href: '/about' },
-  // ...その他のメニュー項目
-]
+export const themeConfig: StarreadThemeConfig = {
+  lang: 'zh',
+  locales: {
+    '/': {
+      title: '私のブログ',
+      description: 'Astro ベースのモダンなブログテーマ',
+      navbar: [{ icon: 'Home', name: 'ホーム', href: '/', indent: 0 }],
+      footer: { text: '© 2025 私のブログ' },
+    },
+    '/en/': {
+      title: 'My Blog',
+      navbar: [{ icon: 'Home', name: 'Home', href: '/en/', indent: 0 }],
+    },
+  },
+  // ここでレイアウト名を変更し、frontmatter に layout: article と書きます
+  collections: {
+    layouts: { blog: 'blog', doc: 'doc', post: 'post', page: 'page' },
+  },
+  search: { provider: 'local' },
+};
 ```
 
 ## 🔧 Twikooコメント設定

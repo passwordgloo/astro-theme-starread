@@ -1,208 +1,173 @@
 /**
  * Starread Theme Configuration Interface
- * 
+ *
  * 星阅主题配置接口
- * 
- * Following VuePress 2's i18n pattern:
- * - Site-level locales for title, description, lang
- * - Theme-level locales for navbar, sidebar texts, etc.
- * - Top-level themeConfig for global settings
- * 
- * Configuration Structure:
- * 1. Global settings (lang, favicon, logo, etc.)
- * 2. Navigation bar configuration
- * 3. Sidebar configuration
- * 4. Widget configurations
- * 5. Dynamic effects
- * 6. Multi-language configurations (locales, themeLocales)
- * 
- * @see {@link https://star.iglooblog.top/configure.html} I18n Guide
+ *
+ * 配置组织参照 VuePress / Plume 的「主题配置 + 语言环境」双段式结构：
+ *
+ * 1. 全局设置：语言、Logo、Hero、侧边栏、小部件、动态效果、Markdown、搜索
+ * 2. `locales`：按语言路径聚合该语言的「站点信息 + 主题文案 + 导航栏」，
+ *    一个语言只写一处，避免站点信息与主题文案分裂到两个字段里
+ *
+ * @see {@link https://theme-plume.vuejs.press/config/intro/} Plume 配置结构参考
+ * @see {@link https://theme-plume.vuejs.press/guide/locales/} Plume 多语言配置参考
  */
 
 /**
- * Site-level locale configuration
- * 
- * 站点级语言环境配置
+ * Navigation item
+ *
+ * 导航菜单项
+ *
+ * 使用扁平结构 + `indent` 描述层级，便于在配置文件里按多级列表书写：
+ * - indent: 0 = 一级菜单（顶级导航）
+ * - indent: 1 = 二级菜单
+ * - indent: 2 = 三级菜单
+ *
+ * 没有 `href` 时为父菜单（用于展开子菜单），有 `href` 时为可点击链接。
  */
-export interface SiteLocale {
-  /** Language code (BCP47 format) / 语言代码（BCP47格式） */
+export interface NavItem {
+  /** 图标名称（@lucide/astro 图标名，如 'Home'）或 unicode 字符 */
+  icon?: string;
+  /** 菜单显示名称 */
+  name: string;
+  /** 链接地址；缺省表示这是一组父级菜单 */
+  href?: string;
+  /** 缩进层级，0=一级菜单，1=二级菜单，2=三级菜单 */
+  indent?: number;
+}
+
+/**
+ * Sidebar widget text labels
+ *
+ * 侧边栏小部件标题文案
+ */
+export interface SidebarLabels {
+  progress?: string;
+  author?: string;
+  ad?: string;
+  tagcloud?: string;
+  statistic?: string;
+  toc?: string;
+  /** 文档集合左侧边栏标题 */
+  docNav?: string;
+}
+
+/**
+ * Search component texts
+ *
+ * 搜索组件文案
+ */
+export interface SearchTexts {
+  placeholder?: string;
+  noResults?: string;
+  loading?: string;
+  initialTip?: string;
+  clear?: string;
+  viewDetails?: string;
+  /** 结果计数的单位文案，如 '个结果' */
+  results?: string;
+  /** 本地搜索提供方标签 */
+  localProvider?: string;
+  /** Algolia 提供方标签 */
+  algoliaProvider?: string;
+  shortcuts?: {
+    open?: string;
+    browse?: string;
+    select?: string;
+    close?: string;
+  };
+}
+
+/**
+ * Widget texts
+ *
+ * 小部件文案
+ */
+export interface WidgetTexts {
+  author?: {
+    name?: string;
+    description?: string;
+  };
+  ad?: {
+    title?: string;
+    description?: string;
+    buttonText?: string;
+  };
+  categories?: Array<{
+    name: string;
+    title: string;
+  }>;
+  carousel?: {
+    title?: string;
+  };
+  banner?: {
+    title?: string;
+    tags?: string[];
+  };
+}
+
+/**
+ * Locale configuration
+ *
+ * 语言环境配置
+ *
+ * 一个语言路径（如 '/'、'/en/'）对应一份完整配置，
+ * 同时包含站点级信息与主题级文案，避免分散在两处维护。
+ */
+export interface LocaleConfig {
+  /** 语言代码（BCP47 格式），如 'zh-CN' */
   lang?: string;
-
-  /** Site title / 站点标题 */
+  /** 语言选择器中显示的名称 */
+  selectLanguageName?: string;
+  /** 语言国旗 / 图标 */
+  flag?: string;
+  /** 随机文章按钮的无障碍标签文案 */
+  randomArticle?: string;
+  /** 站点标题 */
   title?: string;
-
-  /** Site description / 站点描述 */
+  /** 站点描述 */
   description?: string;
-
-  /** Footer text / 页脚文本 */
+  /** 页脚 */
   footer?: {
     text?: string;
   };
+  /** 该语言的导航栏，缺省回退到全局 navbar */
+  navbar?: NavItem[];
+  /** 侧边栏小部件标题 */
+  sidebar?: SidebarLabels;
+  /** 搜索文案 */
+  search?: SearchTexts;
+  /** 小部件文案 */
+  widget?: WidgetTexts;
 }
 
 /**
- * Theme-level locale configuration
- * 
- * 主题级语言环境配置
+ * Logo configuration
+ *
+ * Logo 配置
  */
-export interface ThemeLocale {
-  /** Language label displayed in selector / 语言选择器中显示的标签 */
-  selectLanguageName?: string;
-
-  /** Language flag emoji / 语言国旗表情符号 */
-  flag?: string;
-
-  /** Widget-specific text / 小部件文本 */
-  widget?: {
-    author?: {
-      name?: string;
-      description?: string;
-    };
-    ad?: {
-      title?: string;
-      description?: string;
-      buttonText?: string;
-    };
-    categories?: Array<{
-      name: string;
-      title: string;
-    }>;
-    carousel?: {
-      title?: string;
-    };
-    banner?: {
-      title?: string;
-      tags?: string[];
-    };
-  };
-
-  /** Navigation bar items (overrides global navbar) / 导航栏项目 */
-  navbar?: Array<{
-    /** 图标名称（@lucide/astro 图标名）或 unicode 字符 */
-    icon?: string;
-    /** 菜单显示名称 */
-    name: string;
-    /** 链接地址（href），如果没有则为父菜单 */
-    href?: string;
-    /** 缩进层级，0=一级菜单，1=二级菜单，2=三级菜单 */
-    indent?: number;
-  }>;
-
-  /** Sidebar widget text labels / 侧边栏组件文本标签 */
-  sidebar?: {
-    progress?: string;
-    author?: string;
-    ad?: string;
-    tagcloud?: string;
-    statistic?: string;
-    toc?: string;
-  };
-
-  /** Search component text / 搜索组件文本 */
-  search?: {
-    placeholder?: string;
-    noResults?: string;
-    loading?: string;
-    initialTip?: string;
-    clear?: string;
-    viewDetails?: string;
-    shortcuts?: {
-      open?: string;
-      browse?: string;
-      select?: string;
-      close?: string;
-    };
-  };
+export interface LogoConfig {
+  /** 浅色模式 Logo 图片 URL */
+  image: string;
+  /** 深色模式 Logo 图片 URL */
+  darkImage: string;
+  /** Logo 文字（无图片时使用） */
+  text: string;
+  /** Logo 替代文本 */
+  alt: string;
 }
 
 /**
- * Theme configuration interface
- * 
- * 主题配置接口
- * 
- * Flat structure following VuePress 2 pattern:
- * - No nested site object
- * - Global settings at top level
- * - Multi-language settings at the end
- */
-export interface StarreadThemeConfig {
-  /**
-   * 默认语言代码（BCP47格式）
-   * 
-   * @default 'zh'
-   */
-  lang?: string;
-
-  /** 站点图标 URL */
-  favicon: string;
-
-  /** 默认封面图片 URL */
-  defaultCover: string;
-
-  /** 站点建立日期（用于统计建站天数） */
-  foundedDate?: string;
-
-  /** 登录页面 URL */
-  loginUrl?: string;
-
-  /** Logo 配置 */
-  logo: {
-    /** 浅色模式 Logo 图片 URL */
-    image: string;
-    /** 深色模式 Logo 图片 URL */
-    darkImage: string;
-    /** Logo 文字 */
-    text: string;
-    /** Logo 替代文本 */
-    alt: string;
-  };
-
-  /** Hero 区域配置（首页全屏展示区域） */
-  hero?: HeroConfig;
-
-  /** 导航栏配置 */
-  navbar: NavItem[];
-
-  /** 侧边栏组件显示控制配置 */
-  sidebar: SidebarConfig;
-
-  /** 小部件配置 */
-  widget: WidgetConfig;
-
-  /** 动态效果配置 */
-  dynamicEffect?: DynamicEffectConfig;
-
-  /** Markdown 语法扩展配置 */
-  markdown?: MarkdownConfig;
-
-  /**
-   * 站点级语言环境配置
-   * 
-   * Key格式: '/' 表示默认语言，'/en/' 表示英语等
-   * 包含站点级设置如标题、描述等
-   */
-  locales?: Record<string, SiteLocale>;
-
-  /**
-   * 主题级语言环境配置
-   * 
-   * Key格式: '/' 表示默认语言，'/en/' 表示英语等
-   * 包含各语言的UI文本如小部件、侧边栏、搜索等
-   */
-  themeLocales?: Record<string, ThemeLocale>;
-}
-
-/**
- * Hero section configuration interface
- * 
- * Hero 区域配置接口（首页全屏展示区域）
+ * Hero section configuration
+ *
+ * Hero 区域配置（首页全屏展示区域）
  */
 export interface HeroConfig {
   /** 是否显示 Hero 区域 */
   enabled?: boolean;
   /** 导航栏是否透明 */
   navbarTransparent?: boolean;
-  /** 背景图片URL */
+  /** 背景图片 URL */
   backgroundImage?: string;
   title?: {
     /** 显示模式：text 自定义文字，jinrishici 自动加载每日诗词 */
@@ -231,22 +196,85 @@ export interface HeroConfig {
 }
 
 /**
- * Markdown syntax extension configuration interface
+ * Markdown syntax extension switches
  *
- * Markdown 语法扩展配置接口
+ * Markdown 语法扩展开关
  *
- * 对应 scripts/markdown/ 下的 remark 转换插件，
- * 后续新增语法扩展时在此接口追加开关字段。
+ * 每个字段对应 scripts/markdown/ 下的一个 mdast 插件，
+ * 新增语法时在此追加开关，并在 gfmSyntax.js 的 SYNTAX_EXTENSIONS 注册。
+ *
+ * @see {@link https://theme-plume.vuejs.press/config/markdown} Plume Markdown 配置参考
  */
 export interface MarkdownConfig {
-  /** 是否启用 GFM 风味警告框（> [!note] / [!tip] / [!important] / [!warning] / [!caution]） */
+  /** GFM 警告框：> [!note] / [!tip] / [!important] / [!warning] / [!caution] */
   alert?: boolean;
 }
 
 /**
- * Widget configuration interface
- * 
- * 小部件配置接口
+ * Search configuration
+ *
+ * 搜索配置
+ *
+ * 只使用一种搜索提供方，避免「联网检测 + 双份数据」造成的资源浪费：
+ * - local：构建期生成的本地分片索引（FlexSearch，默认）
+ * - algolia：远程 Algolia 索引（需配置 PUBLIC_ALGOLIA_* 环境变量）
+ */
+export interface SearchConfig {
+  /** 搜索提供方，默认 local */
+  provider?: 'local' | 'algolia';
+  /** 每页结果数，默认 10 */
+  pageSize?: number;
+}
+
+/**
+ * Layout name configuration
+ *
+ * 版式名称配置
+ *
+ * 版式由文章 frontmatter 的 `layout` 字段决定，这里的名称可自由修改，
+ * 便于见名知义（例如把单篇文章版式 blog 改为 article）：
+ * - blog：单篇文章
+ * - doc：文档合集，左侧目录由文件结构自动生成
+ * - post：文章合集，左侧目录由 frontmatter 的 sidebar 指定
+ * - page：空白版式，用户自定义页面
+ */
+export interface LayoutNameConfig {
+  /** 单篇文章版式名，默认 'blog' */
+  blog?: string;
+  /** 自动目录合集版式名，默认 'doc' */
+  doc?: string;
+  /** 自定义目录合集版式名，默认 'post' */
+  post?: string;
+  /** 空白页面版式名，默认 'page' */
+  page?: string;
+}
+
+/**
+ * Content collections configuration
+ *
+ * 内容集合配置
+ */
+export interface CollectionsConfig {
+  /** 版式名称映射（frontmatter 的 layout 取值） */
+  layouts?: LayoutNameConfig;
+}
+
+/**
+ * Random article entry configuration
+ *
+ * 随机文章入口配置
+ *
+ * 随机跳转会限定在当前语言内，避免切换到其他语言的页面。
+ */
+export interface RandomArticleConfig {
+  /** 是否在导航栏显示随机文章按钮 */
+  enabled?: boolean;
+}
+
+/**
+ * Widget configuration
+ *
+ * 小部件配置
  */
 export interface WidgetConfig {
   /** 最新文章组件配置 */
@@ -271,7 +299,7 @@ export interface WidgetConfig {
 
   /** 作者信息配置 */
   author: {
-    /** 头像图片URL */
+    /** 头像图片 URL */
     avatar: string;
     /** 社交平台链接 */
     social: Record<string, string>;
@@ -285,7 +313,7 @@ export interface WidgetConfig {
 
   /** 分类配置 */
   categories: Array<{
-    /** 分类标识（用于URL路径） */
+    /** 分类标识（用于 URL 路径） */
     name: string;
   }>;
 
@@ -297,60 +325,28 @@ export interface WidgetConfig {
 
   /** 横幅配置 */
   banner: {
-    /** 背景图片URL */
+    /** 背景图片 URL */
     backgroundImage: string;
   };
 }
 
 /**
- * Navigation item interface
- * 
- * 导航菜单项配置接口
- * 
- * 支持 Markdown 多级列表方式配置，通过 indent 字段控制层级：
- * - indent: 0 = 一级菜单（顶级导航）
- * - indent: 1 = 二级菜单（子菜单）
- * - indent: 2 = 三级菜单（孙子菜单）
- * 
- * 示例：
- * ```typescript
- * navbar: [
- *   { icon: 'Home', name: '首页', href: '/', indent: 0 },
- *   { icon: 'Database', name: '软件资源', indent: 0 },
- *   { icon: 'Database', name: 'Windows工具', href: '/software/windows', indent: 1 },
- *   { icon: 'Database', name: 'Mac工具', href: '/software/mac', indent: 1 },
- *   { icon: 'Book', name: '教程指南', indent: 0 },
- *   { icon: 'Code', name: '前端开发', href: '/tutorial/frontend', indent: 1 },
- * ]
- * ```
- */
-export interface NavItem {
-  /** 图标名称（@lucide/astro 图标名）或 unicode 字符 */
-  icon?: string;
-  /** 菜单显示名称 */
-  name: string;
-  /** 链接地址（href），如果没有则为父菜单 */
-  href?: string;
-  /** 缩进层级，0=一级菜单，1=二级菜单，2=三级菜单 */
-  indent?: number;
-}
-
-/**
- * Dynamic effect configuration interface
- * 
- * 动态效果配置接口
+ * Dynamic effect configuration
+ *
+ * 动态效果配置
  */
 export interface DynamicEffectConfig {
   /** 是否在文章页面顶部显示波浪动画效果 */
-  postTopWave: boolean;
+  postTopWave?: boolean;
 }
 
 /**
- * Sidebar configuration interface
- * 
- * 侧边栏组件显示控制配置接口
+ * Sidebar configuration
+ *
+ * 侧边栏组件显示控制配置
  */
 export interface SidebarConfig {
+  /** 首页右侧边栏 */
   home: {
     /** 是否显示字数统计进度条 */
     progress: boolean;
@@ -367,6 +363,7 @@ export interface SidebarConfig {
     /** 是否显示站点统计 */
     statistic: boolean;
   };
+  /** 文章页右侧边栏 */
   article: {
     /** 是否显示作者信息卡片 */
     authorWidget: boolean;
@@ -375,4 +372,77 @@ export interface SidebarConfig {
     /** 是否显示文章目录 */
     toc: boolean;
   };
+  /** doc / post 集合页右侧边栏 */
+  collection: {
+    /** 是否显示作者信息卡片 */
+    authorWidget: boolean;
+    /** 是否显示文章目录 */
+    toc: boolean;
+  };
 }
+
+/**
+ * Theme configuration
+ *
+ * 主题配置
+ */
+export interface StarreadThemeConfig {
+  /**
+   * 默认语言代码
+   *
+   * @default 'zh'
+   */
+  lang?: string;
+
+  /** 站点图标 URL */
+  favicon: string;
+
+  /** 默认封面图片 URL */
+  defaultCover: string;
+
+  /** 站点建立日期（用于统计建站天数） */
+  foundedDate?: string;
+
+  /** 登录页面 URL */
+  loginUrl?: string;
+
+  /** Logo 配置 */
+  logo: LogoConfig;
+
+  /** Hero 区域配置 */
+  hero?: HeroConfig;
+
+  /** 默认导航栏；各语言可在 locales 中覆盖 */
+  navbar: NavItem[];
+
+  /** 侧边栏组件显示控制 */
+  sidebar: SidebarConfig;
+
+  /** 小部件配置 */
+  widget: WidgetConfig;
+
+  /** 动态效果配置 */
+  dynamicEffect?: DynamicEffectConfig;
+
+  /** Markdown 语法扩展开关 */
+  markdown?: MarkdownConfig;
+
+  /** 搜索配置 */
+  search?: SearchConfig;
+
+  /** 内容集合配置（版式名称映射） */
+  collections?: CollectionsConfig;
+
+  /** 随机文章入口配置 */
+  randomArticle?: RandomArticleConfig;
+
+  /**
+   * 语言环境配置
+   *
+   * Key 格式：'/' 表示默认语言，'/en/' 表示英语，以此类推。
+   * 每个 Key 同时包含站点信息与主题文案。
+   */
+  locales: Record<string, LocaleConfig>;
+}
+
+

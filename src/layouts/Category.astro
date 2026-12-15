@@ -4,21 +4,23 @@ import AuthorWidget from '@theme/widgets/AuthorWidget.astro';
 import AdWidget from '@theme/widgets/AdWidget.astro';
 import TagCloud from '@theme/widgets/TagCloud.astro';
 import { themeConfig } from '@theme/config';
+import { formatDate } from '@theme/lib/format';
+import type { ResolvedEntry } from '@theme/lib/content';
 
 interface Props {
   title: string;
   categoryName?: string;
   currentCategory?: string;
-  articles: any[];
+  items?: ResolvedEntry[];
   allCategories: Record<string, number>;
 }
 
-const { title, categoryName, currentCategory, articles, allCategories } = Astro.props;
+const { title, categoryName, currentCategory, items = [], allCategories } = Astro.props;
 const sidebarConfig = themeConfig.sidebar.home;
 
 const tagCounts: Record<string, number> = {};
-articles.forEach(item => {
-  item.data.tags?.forEach(tag => {
+items.forEach((item) => {
+  item.tags.forEach((tag) => {
     tagCounts[tag] = (tagCounts[tag] || 0) + 1;
   });
 });
@@ -53,16 +55,14 @@ articles.forEach(item => {
       )}
 
       <!-- 文章列表 -->
-      {articles.length > 0 ? (
-        <div class="space-y-4">
-          <div class="space-y-1">
-            {articles.map((article) => (
-              <div key={article.slug} class="flex justify-between items-center p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
-                <h3 class="font-medium text-base"><a href={`/${article.id}`} class="hover:text-primary dark:hover:text-secondary transition-colors">{article.data.title}</a></h3>
-                <span class="text-sm text-gray-500 dark:text-gray-400">{typeof article.data.date === 'string' ? article.data.date.split(' ')[0] : article.data.date?.toISOString().split('T')[0]}</span>
-              </div>
-            ))}
-          </div>
+      {items.length > 0 ? (
+        <div class="space-y-1">
+          {items.map((item) => (
+            <div key={item.id} class="flex justify-between items-center p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
+              <h3 class="font-medium text-base"><a href={item.url} class="hover:text-primary dark:hover:text-secondary transition-colors">{item.title}</a></h3>
+              <span class="text-sm text-gray-500 dark:text-gray-400">{formatDate(item.date).split(' ')[0]}</span>
+            </div>
+          ))}
         </div>
       ) : (
         <p class="text-center text-gray-500 dark:text-gray-400 py-10">暂无该分类下的内容</p>

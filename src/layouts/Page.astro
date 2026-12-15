@@ -1,0 +1,32 @@
+---
+/**
+ * page 版式：空白页面
+ *
+ * 不渲染导航栏、侧边栏与页脚，页面内容完全由 Markdown 自定义。
+ */
+import { themeConfig } from '@theme/config';
+import { getLocale } from '@theme/lib/i18n';
+import type { ResolvedEntry } from '@theme/lib/content';
+
+interface Props {
+  item: ResolvedEntry;
+}
+
+const { item } = Astro.props;
+const htmlLang = getLocale(item.lang).lang || item.lang;
+---
+
+<!doctype html>
+<html lang={htmlLang} class="min-h-full antialiased">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href={themeConfig.favicon} />
+    <meta name="generator" content={Astro.generator} />
+    <title>{item.title}</title>
+    <slot name="head" />
+  </head>
+  <body class="min-h-screen bg-white text-gray-900">
+    <slot />
+  </body>
+</html>

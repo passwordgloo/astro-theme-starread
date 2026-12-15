@@ -1,6 +1,6 @@
 ---
 import { themeConfig } from '@theme/config';
-import { getLangFromUrl, useTranslations } from '@theme/utils';
+import { getLangFromUrl, useTranslations } from '@theme/lib/i18n';
 
 const currentLang = getLangFromUrl(Astro.url.pathname);
 const t = useTranslations(currentLang);

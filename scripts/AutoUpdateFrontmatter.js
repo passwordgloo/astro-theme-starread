@@ -12,11 +12,13 @@ console.log(`
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { 
-  updateFrontmatter, 
-  showProgress, 
-  countMarkdownFiles,
-  getCurrentDate
+import {
+  updateFrontmatter,
+  showProgress,
+  parseFrontmatter,
+  collectMarkdownFiles,
+  getLangOfPath,
+  randomPermalink,
 } from './Utils.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -143,59 +145,64 @@ async function checkThemeUpdate() {
   console.log('');
 }
 
-function processDirectoryWithProgress(dir, totalFiles, progress) {
-  let updatedCount = 0;
-  const items = fs.readdirSync(dir);
-  
-  for (const item of items) {
-    const itemPath = path.join(dir, item);
-    const stats = fs.statSync(itemPath);
-    
-    if (stats.isDirectory()) {
-      updatedCount += processDirectoryWithProgress(itemPath, totalFiles, progress);
-    } else if (path.extname(item).toLowerCase() === '.md') {
-      const updated = updateFrontmatter(itemPath);
-      if (updated) {
-        updatedCount++;
-      }
-      progress.processed++;
-      showProgress(progress.processed, totalFiles, '📄 正在处理内容');
-    }
+/** 生成语言内不重复的永久链接 */
+function createPermalink(used) {
+  let code = randomPermalink();
+  while (used.has(code)) {
+    code = randomPermalink();
   }
-  return updatedCount;
-}
-
-function processDirectory(directory) {
-  try {
-    if (!fs.existsSync(directory)) {
-      return 0;
-    }
-    
-    const totalFiles = countMarkdownFiles(directory);
-    if (totalFiles === 0) {
-      return 0;
-    }
-    
-    const progress = { processed: 0 };
-    const updatedCount = processDirectoryWithProgress(directory, totalFiles, progress);
-    process.stdout.write('\n');
-    return updatedCount;
-    
-  } catch (error) {
-    console.error(`❌ 处理目录时出错 ${directory}:`, error.message);
-    return 0;
-  }
+  used.add(code);
+  return code;
 }
 
 function main() {
   const contentDir = path.join(process.cwd(), 'src', 'content');
-  
+  const files = collectMarkdownFiles(contentDir);
+
   console.log('🔍 开始检查和更新frontmatter...\n');
-  
-  const updatedCount = processDirectory(contentDir);
-  
+
+  if (files.length === 0) {
+    console.log('未找到 markdown 文件');
+    return;
+  }
+
+  const parsed = files.map((file) => {
+    const { data } = parseFrontmatter(fs.readFileSync(file, 'utf8'));
+    return { file, data, lang: getLangOfPath(file) };
+  });
+
+  // 先收集已有永久链接，保证新生成的在同语言内不重复
+  const used = new Map();
+  const usedOf = (lang) => {
+    if (!used.has(lang)) used.set(lang, new Set());
+    return used.get(lang);
+  };
+
+  for (const { data, lang } of parsed) {
+    const permalink = data.permalink ? String(data.permalink).trim() : '';
+    if (permalink) usedOf(lang).add(permalink);
+  }
+
+  const progress = { processed: 0, total: files.length };
+  let updatedCount = 0;
+
+  for (const { file, data, lang } of parsed) {
+    const permalink = data.permalink
+      ? String(data.permalink).trim()
+      : createPermalink(usedOf(lang));
+
+    // 缺少 layout / permalink / date 时补齐，已有的保持不变
+    if (updateFrontmatter(file, { layout: 'blog', permalink })) {
+      updatedCount++;
+    }
+
+    progress.processed++;
+    showProgress(progress.processed, progress.total, '📄 正在处理内容');
+  }
+
+  process.stdout.write('\n');
   console.log(`✅ 共更新了 ${updatedCount} 个文件`);
-  
+
   if (updatedCount > 0) {
     console.log('\n🔄 注意：已更新frontmatter文件。请重新启动开发服务器以应用更改。');
   }

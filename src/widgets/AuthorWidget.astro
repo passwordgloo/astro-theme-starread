@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import { themeConfig } from '@theme/config';
-import { getLangFromUrl, useTranslations } from '@theme/utils';
+import { getLangFromUrl, useTranslations } from '@theme/lib/i18n';
 import { User } from "@lucide/astro";
 
 const currentLang = getLangFromUrl(Astro.url.pathname);

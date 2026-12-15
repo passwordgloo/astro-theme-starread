@@ -1,28 +1,19 @@
 ---
-import type { CollectionEntry } from 'astro:content';
-import { themeConfig } from '@theme/config';
-import { FileText } from "@lucide/astro";
-const categories = themeConfig.widget.categories;
+/**
+ * 分类文章区块（首页）
+ */
+import { formatDate } from '@theme/lib/format';
+import type { ResolvedEntry } from '@theme/lib/content';
+import { FileText } from '@lucide/astro';
 
 interface Props {
   title: string;
-  articles: CollectionEntry<'docs'>[];
+  items: ResolvedEntry[];
   category: string;
-  lang?: string;
 }
 
-const { title, articles, category, lang = 'zh' } = Astro.props;
-
-const supportedLangs = ['zh', 'en', 'ja', 'ko', 'ru'];
-
-const defaultLangArticles = articles.filter(article => {
-  const firstSegment = article.id.split('/')[0];
-  return !supportedLangs.includes(firstSegment);
-});
-
-const getArticleHref = (article: CollectionEntry<'docs'>) => {
-  return `/${article.id}`;
-};
+const { title, items, category } = Astro.props;
+const list = items.slice(0, 5);
 ---
 
 <div class="bg-white/70 backdrop-blur-xl border border-white/20 shadow-[0_1px_0_0_rgba(255,255,255,0.6)_inset,0_8px_30px_rgba(0,0,0,0.06)] dark:bg-cyan-950/30 dark:backdrop-blur-xl dark:border-white/10 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.08)_inset,0_8px_30px_rgba(0,0,0,0.35)] rounded-lg shadow-sm overflow-hidden">
@@ -33,31 +24,23 @@ const getArticleHref = (article: CollectionEntry<'docs'>) => {
     </div>
     <a href={`/category/${encodeURIComponent(category)}`} class="text-sm hover:text-primary dark:hover:text-secondary transition-colors" data-astro-prefetch>更多</a>
   </div>
-  
+
   <div class="p-4 space-y-4">
-    {defaultLangArticles.length > 0 ? (
-      defaultLangArticles.slice(0, 5).map((article) => (
-        <article key={article.id} class="flex items-center space-x-3">
-          {article.data.cover && (
-            <img src={article.data.cover} alt={article.data.title} class="w-16 h-16 object-cover rounded-lg" />
-          )}
+    {list.length > 0 ? (
+      list.map((item) => (
+        <article key={item.id} class="flex items-center space-x-3">
+          {item.cover && <img src={item.cover} alt={item.title} class="w-16 h-16 object-cover rounded-lg" />}
           <div class="flex-1 min-w-0">
             <h3 class="font-semibold text-sm truncate">
-              <a href={getArticleHref(article)} class="hover:text-primary dark:hover:text-secondary transition-colors">
-                {article.data.title}
+              <a href={item.url} class="hover:text-primary dark:hover:text-secondary transition-colors">
+                {item.title}
               </a>
             </h3>
-            <p class="text-xs text-gray-500 truncate mt-1">
-              {article.data.description}
-            </p>
+            <p class="text-xs text-gray-500 truncate mt-1">{item.entry.data.description}</p>
             <div class="flex items-center space-x-2 mt-1">
-              <span class="text-xs text-gray-400">
-                {article.data.date ? new Date(article.data.date).toLocaleDateString() : ''}
-              </span>
-              {article.data.tags && article.data.tags.length > 0 && (
-                <span class="text-xs bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded">
-                  {article.data.tags[0]}
-                </span>
+              <span class="text-xs text-gray-400">{formatDate(item.date).split(' ')[0]}</span>
+              {item.tags.length > 0 && (
+                <span class="text-xs bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded">{item.tags[0]}</span>
               )}
             </div>
           </div>

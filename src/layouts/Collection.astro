@@ -1,0 +1,65 @@
+---
+/**
+ * 合集版式（doc / post 共用）
+ *
+ * 三栏布局：左侧目录树、中间正文、右侧作者与目录。
+ * doc 与 post 的差异只在「左侧目录来源」，由外层各自计算后传入。
+ */
+import Base from '@theme/layouts/Base.astro';
+import ArticleInfo from '@theme/components/ArticleInfo.astro';
+import ArticleTOC from '@theme/components/ArticleTOC.astro';
+import SidebarNav from '@theme/components/SidebarNav.astro';
+import AuthorWidget from '@theme/widgets/AuthorWidget.astro';
+import Comment from '@theme/components/Comment.astro';
+import { themeConfig } from '@theme/config';
+import { formatDate } from '@theme/lib/format';
+import type { SidebarItem } from '@theme/lib/collection';
+import type { ResolvedEntry } from '@theme/lib/content';
+
+interface Props {
+  item: ResolvedEntry;
+  /** 左侧目录树 */
+  nav: SidebarItem[];
+  /** 左侧目录标题 */
+  navTitle: string;
+  /** 各语言对应的本文地址，供语言切换器使用 */
+  alternates?: Record<string, string> | null;
+}
+
+const { item, nav, navTitle, alternates = null } = Astro.props;
+const sidebarConfig = themeConfig.sidebar.collection;
+const canonical = new URL(item.url, Astro.site ?? Astro.url);
+---
+
+<Base title={item.title} navbarTransparent={false} alternates={alternates}>
+  <Fragment slot="head">
+    <link rel="canonical" href={canonical} />
+  </Fragment>
+
+  <Fragment slot="header">
+    <ArticleInfo
+      title={item.title}
+      cover={item.cover}
+      date={formatDate(item.date)}
+      tags={item.tags}
+      categories={item.categories}
+      wordCount={item.wordCount}
+      permalink={item.url}
+    />
+  </Fragment>
+
+  <Fragment slot="left-sidebar">
+    <SidebarNav items={nav} title={navTitle} currentPath={Astro.url.pathname} />
+  </Fragment>
+
+  <slot />
+
+  <div class="mt-6">
+    <Comment />
+  </div>
+
+  <Fragment slot="sidebar">
+    {sidebarConfig.authorWidget && <AuthorWidget />}
+    {sidebarConfig.toc && <ArticleTOC />}
+  </Fragment>
+</Base>

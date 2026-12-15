@@ -1,16 +1,31 @@
 ---
-const { title, transparent = true } = Astro.props;
+const { title, transparent = true, alternates = null } = Astro.props;
 import { themeConfig } from '@theme/config';
-import { getLangFromUrl, switchLangPath, useTranslations, getAvailableLanguages, flattenNavbarToNested } from '@theme/utils';
+import { getLangFromUrl, switchLangPath, useTranslations, getAvailableLanguages, getLocaleKey, SUPPORTED_LANGS, DEFAULT_LANG } from '@theme/lib/i18n';
+import { flattenNavbarToNested } from '@theme/lib/navbar';
 import Search from '@theme/components/Search.astro';
 import { 
   ChevronDown, Menu, X, Home, Database, Book, Code, Server, HelpCircle, Lock, Languages,
-  Sun, Moon
+  Sun, Moon, Shuffle
 } from "@lucide/astro";
 
 const currentUrl = Astro.url.pathname;
 const currentLang = getLangFromUrl(currentUrl);
 const t = useTranslations(currentLang);
+
+/**
+ * 语言切换地址
+ *
+ * 文章页会传入 alternates（translationKey → 各语言永久链接），
+ * 优先按永久链接跳转；目标语言没有译文时回到该语言首页。
+ * 其他页面沿用「替换语言前缀」的方式。
+ */
+function getLangHref(code: string): string {
+  if (alternates) {
+    return alternates[code] || getLocaleKey(code);
+  }
+  return switchLangPath(currentUrl, code);
+}
 
 
 
@@ -106,7 +121,7 @@ const languages = getAvailableLanguages();
         </button>
         <div class="absolute right-0 mt-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-lg rounded-lg z-10 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200 origin-top-right whitespace-nowrap">
           {languages.map(lang => {
-            const targetUrl = switchLangPath(currentUrl, lang.code);
+            const targetUrl = getLangHref(lang.code);
             const isActive = lang.code === currentLang;
             return (
               <a
@@ -122,6 +137,20 @@ const languages = getAvailableLanguages();
           })}
         </div>
       </div>
+      {themeConfig.randomArticle?.enabled && (
+        <button
+          id="random-article"
+          type="button"
+          data-random-article
+          data-languages={SUPPORTED_LANGS.join(',')}
+          data-default-lang={DEFAULT_LANG}
+          class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          aria-label={t.randomArticle}
+          title={t.randomArticle}
+        >
+          <Shuffle class="w-5 h-5" />
+        </button>
+      )}
       <Search />
       <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" aria-label="切换主题">
         <Sun class="w-5 h-5 theme-icon-sun" />
@@ -149,7 +178,7 @@ const languages = getAvailableLanguages();
     </div>
     <nav class="p-4 space-y-2">
       <div class="p-3">
-        <Search />
+        <Search triggerOnly />
       </div>
       {flattenNavbarToNested(t.navbar).map((item, index) => {
         const MobileIcon = getIcon(item.icon);
@@ -348,5 +377,22 @@ const languages = getAvailableLanguages();
     const savedMode = getCurrentMode();
     updateThemeUI(savedMode);
     applyTheme(savedMode);
+  });
+</script>
+
+<script>
+  import { openRandomArticle } from '../search/random';
+
+  // 随机文章：只在当前语言内跳转，避免跨语言串页
+  document.addEventListener('click', (event) => {
+    const trigger = (event.target as HTMLElement)?.closest?.('[data-random-article]');
+    if (!trigger) return;
+
+    event.preventDefault();
+
+    const languages = (trigger.getAttribute('data-languages') || '').split(',').filter(Boolean);
+    const defaultLang = trigger.getAttribute('data-default-lang') || 'zh';
+
+    void openRandomArticle({ languages, defaultLang });
   });
 </script>

@@ -3,6 +3,8 @@ title: Twikooコメントシステム
 cover: /cover/2ca3dc68e9893bd1.avif
 categories: [ヘルプドキュメント]
 date: 2026-06-30 12:58:33
+layout: blog
+permalink: twikoo
 ---
 
 ## クラウド関数デプロイ

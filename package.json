@@ -14,58 +14,18 @@
     "starread.config.ts"
   ],
   "exports": {
-    ".": {
-      "types": "./src/index.ts",
-      "import": "./src/index.ts"
-    },
-    "./components": {
-      "types": "./src/components/index.ts",
-      "import": "./src/components/index.ts"
-    },
-    "./components/*": {
-      "import": "./src/components/*"
-    },
-    "./layouts": {
-      "types": "./src/layouts/index.ts",
-      "import": "./src/layouts/index.ts"
-    },
-    "./layouts/*": {
-      "import": "./src/layouts/*"
-    },
-    "./widgets": {
-      "types": "./src/widgets/index.ts",
-      "import": "./src/widgets/index.ts"
-    },
-    "./widgets/*": {
-      "import": "./src/widgets/*"
-    },
-    "./pages/*": {
-      "import": "./src/pages/*"
-    },
-    "./styles": {
-      "import": "./src/styles/global.css"
-    },
-    "./styles/*": {
-      "import": "./src/styles/*"
-    },
-    "./scripts": {
-      "import": "./scripts/index.js"
-    },
-    "./scripts/*": {
-      "import": "./scripts/*"
-    },
-    "./utils": {
-      "types": "./src/utils/index.ts",
-      "import": "./src/utils/index.ts"
-    },
-    "./config": {
-      "types": "./starread.config.ts",
-      "import": "./starread.config.ts"
-    },
-    "./client": {
-      "types": "./src/client.ts",
-      "import": "./src/client.ts"
-    },
+    ".": "./src/index.ts",
+    "./components/*": "./src/components/*",
+    "./layouts/*": "./src/layouts/*",
+    "./widgets/*": "./src/widgets/*",
+    "./pages/*": "./src/pages/*",
+    "./styles": "./src/styles/global.css",
+    "./styles/*": "./src/styles/*",
+    "./scripts": "./scripts/index.js",
+    "./scripts/*": "./scripts/*",
+    "./lib/*": "./src/lib/*",
+    "./config": "./starread.config.ts",
+    "./client": "./src/client.ts",
     "./package.json": "./package.json"
   },
   "description": "既有星光般的璀璨，又不失简洁和高端感的Astro主题",
@@ -95,8 +55,9 @@
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.4",
     "@lucide/astro": "^1.41.0",
-    "astro": "^7.3.1",
+    "astro": "^7.5.1",
     "astro-theme-starread": "^1.11.5",
+    "flexsearch": "^0.8.212",
     "sharp": "^0.34.5"
   },
   "devDependencies": {

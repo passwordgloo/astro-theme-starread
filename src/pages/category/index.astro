@@ -1,23 +1,23 @@
 ---
-import { getCollection } from 'astro:content';
 import CategoryLayout from '@theme/layouts/Category.astro';
+import { loadEntries, filterByLang } from '@theme/lib/content';
+import { DEFAULT_LANG } from '@theme/lib/i18n';
 
-const docs = await getCollection('docs');
+const entries = filterByLang(await loadEntries(), DEFAULT_LANG);
 
 const categoryCounts: Record<string, number> = {};
-docs.forEach(doc => {
-  doc.data.categories?.forEach(category => {
+entries.forEach((item) => {
+  item.categories.forEach((category) => {
     categoryCounts[category] = (categoryCounts[category] || 0) + 1;
   });
 });
 
-const sortedCategories = Object.entries(categoryCounts).sort(([, a], [_, b]) => b - a);
-const pageTitle = '所有分类';
+const sortedCategories = Object.entries(categoryCounts).sort(([, a], [, b]) => b - a);
 ---
 
 <CategoryLayout
-  title={pageTitle}
+  title="所有分类"
   categoryName="所有分类"
-  articles={[]}
+  items={[]}
   allCategories={Object.fromEntries(sortedCategories)}
 />

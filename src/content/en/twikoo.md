@@ -3,6 +3,8 @@ title: Twikoo Comment System
 cover: /cover/2ca3dc68e9893bd1.avif
 categories: [Help Documentation]
 date: 2026-06-30 12:58:33
+layout: blog
+permalink: twikoo
 ---
 
 ## Cloud Function Deployment

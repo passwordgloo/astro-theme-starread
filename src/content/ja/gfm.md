@@ -4,6 +4,8 @@ categories: [テーマ紹介]
 cover: /cover/20e6c8ef356dd961.avif
 description: マークダウン構文
 date: 2026-06-30 12:58:33
+layout: blog
+permalink: gfm
 ---
 
 Astroは基本的なMarkdownの使い方をネイティブでサポートしています。具体的には以下の通りです：

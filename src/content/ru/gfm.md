@@ -4,6 +4,8 @@ categories: [Введение в тему]
 cover: /cover/20e6c8ef356dd961.avif
 description: Синтаксис Markdown
 date: 2026-06-30 12:58:33
+layout: blog
+permalink: gfm
 ---
 
 Astro изначально поддерживает базовое использование Markdown, а именно:

@@ -3,6 +3,8 @@ title: Twikoo评论系统
 cover: /cover/2ca3dc68e9893bd1.avif
 categories: [帮助文档]
 date: 2026-06-30 12:58:33
+layout: blog
+permalink: twikoo
 ---
 
 ## 云函数部署 

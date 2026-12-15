@@ -4,7 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import { algoliasearch } from 'algoliasearch';
-import { generateIndex } from './AutoIndex.js';
+import { generateIndex, readAllShards } from './AutoIndex.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -47,10 +47,8 @@ function getSiteUrl() {
 }
 
 function loadData() {
-  const dataPath = path.join(process.cwd(), 'public/data.json');
-  console.log(`📂 读取数据文件: ${dataPath}`);
-  const raw = fs.readFileSync(dataPath, 'utf8');
-  return JSON.parse(raw);
+  console.log('📂 读取本地搜索分片 public/search/*.json');
+  return readAllShards();
 }
 
 function validateConfig() {
@@ -79,34 +77,21 @@ function validateConfig() {
 }
 
 function prepareRecords(data, siteUrl) {
-  return data.map((item, i) => {
-    const truncatedContent = item.content ? item.content.substring(0, 1000) : '';
-    
-    let url, route;
-    if (item.lang === 'zh') {
-      url = `${siteUrl}/${item.topic}`;
-      route = `/${item.topic}`;
-    } else {
-      url = `${siteUrl}/${item.lang}/${item.topic}`;
-      route = `/${item.lang}/${item.topic}`;
-    }
-
-    return {
-      objectID: item.objectID || `${i + 1}_${item.topic || 'content'}`,
-      title: item.title || 'Untitled',
-      description: item.description || '',
-      cover: item.cover,
-      categories: Array.isArray(item.categories) ? item.categories : (item.categories ? [item.categories] : []),
-      tags: Array.isArray(item.tags) ? item.tags : (item.tags ? [item.tags] : []),
-      date: item.date || '',
-      content: truncatedContent,
-      url: url,
-      route: route,
-      id: item.id,
-      topic: item.topic || 'content',
-      lang: item.lang || 'zh'
-    };
-  });
+  // 分片里的条目已带 id / route / lang，这里只补全绝对地址
+  return data.map((item, i) => ({
+    objectID: item.objectID || `${i + 1}_${item.id || 'content'}`,
+    title: item.title || 'Untitled',
+    description: item.description || '',
+    cover: item.cover,
+    categories: item.categories || [],
+    tags: item.tags || [],
+    date: item.date || '',
+    content: item.content ? item.content.substring(0, 1000) : '',
+    url: `${siteUrl}${item.route || '/'}`,
+    route: item.route || '/',
+    id: item.id,
+    lang: item.lang || 'zh',
+  }));
 }
 
 async function pushToAlgolia(config, records) {
@@ -127,7 +112,7 @@ async function pushToAlgolia(config, records) {
       searchableAttributes: ['title', 'content', 'description', 'categories', 'tags', 'url'],
       attributesToSnippet: ['content:100'],
       customRanking: ['desc(date)'],
-      attributesForFaceting: ['categories', 'tags', 'topic', 'lang']
+      attributesForFaceting: ['categories', 'tags', 'lang']
     },
   });
 

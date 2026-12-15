@@ -3182,7 +3182,6 @@ export const themeConfig: StarreadThemeConfig = ${JSON.stringify(config, null, 2
     const sidebarArticle = collectSidebarConfig('sidebar-article');
 
     const locales = {};
-    const themeLocales = {};
     i18nLanguages.forEach(lang => {
       const prefix = lang.code === 'zh' ? '/' : `/${lang.code}/`;
       locales[prefix] = {
@@ -3193,7 +3192,7 @@ export const themeConfig: StarreadThemeConfig = ${JSON.stringify(config, null, 2
           text: lang.code === 'zh' ? '© 2025 风雅中华 - 阳光明媚，微笑前行' : `© 2025 StarRead - Keep smiling and moving forward`,
         },
       };
-      themeLocales[prefix] = {
+      Object.assign(locales[prefix], {
         selectLanguageName: lang.name,
         flag: lang.flag,
         widget: {
@@ -3241,7 +3240,7 @@ export const themeConfig: StarreadThemeConfig = ${JSON.stringify(config, null, 2
             close: lang.code === 'zh' ? '关闭' : 'Close',
           },
         },
-      };
+      });
     });
 
     return {
@@ -3284,6 +3283,10 @@ export const themeConfig: StarreadThemeConfig = ${JSON.stringify(config, null, 2
       sidebar: {
         home: sidebarHome,
         article: sidebarArticle,
+        collection: {
+          authorWidget: sidebarArticle.authorWidget,
+          toc: sidebarArticle.toc,
+        },
       },
       widget: {
         LatestArticle: {
@@ -3297,26 +3300,18 @@ export const themeConfig: StarreadThemeConfig = ${JSON.stringify(config, null, 2
           horizontalHeight: formData.get('site.LatestArticle.horizontalHeight'),
         },
         author: {
-          name: formData.get('widget.author.name'),
-          description: formData.get('widget.author.description'),
           avatar: formData.get('widget.author.avatar'),
           social: {},
         },
         ad: {
-          title: formData.get('widget.ad.title'),
-          description: formData.get('widget.ad.description'),
-          buttonText: formData.get('widget.ad.buttonText'),
           link: formData.get('widget.ad.link'),
         },
         categories: categories,
         carousel: {
-          title: formData.get('widget.carousel.title'),
           layout: formData.get('widget.carousel.layout'),
         },
         banner: {
-          title: formData.get('widget.banner.title'),
           backgroundImage: formData.get('widget.banner.backgroundImage'),
-          tags: formData.get('widget.banner.tags')?.split('\n').filter(t => t.trim()) || [],
         },
       },
       dynamicEffect: {
@@ -3325,8 +3320,18 @@ export const themeConfig: StarreadThemeConfig = ${JSON.stringify(config, null, 2
       markdown: {
         alert: formData.get('markdown.alert') === 'true',
       },
+      search: {
+        provider: 'local',
+        pageSize: 10,
+      },
+      collections: {
+        doc: { dir: 'doc', link: '/doc' },
+        post: { dir: 'post', link: '/post' },
+      },
+      randomArticle: {
+        enabled: true,
+      },
       locales: locales,
-      themeLocales: themeLocales,
     };
   }
 

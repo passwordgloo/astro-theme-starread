@@ -1,0 +1,67 @@
+---
+/**
+ * 集合左侧目录树
+ *
+ * 递归渲染 doc（文件结构自动生成）与 post（frontmatter 指定）的目录节点。
+ */
+import { ListTree, ChevronRight } from '@lucide/astro';
+import type { SidebarItem } from '@theme/lib/collection';
+
+interface Props {
+  items: SidebarItem[];
+  title?: string;
+  /** 当前页面路径，用于高亮当前条目 */
+  currentPath?: string;
+  /** 递归深度，0 表示根节点（只有根节点渲染面板外壳） */
+  depth?: number;
+}
+
+const { items = [], title = '目录', currentPath = '', depth = 0 } = Astro.props;
+const isRoot = depth === 0;
+---
+
+{
+  items.length > 0 && (
+    <div class={isRoot ? 'bg-white/70 backdrop-blur-xl border border-white/20 rounded-lg shadow-sm p-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-120px)] lg:overflow-y-auto dark:bg-cyan-950/30 dark:border-white/10' : ''}>
+      {isRoot && (
+        <div class="flex items-center space-x-2 mb-3">
+          <ListTree class="w-5 h-5 text-primary dark:text-secondary" />
+          <span class="font-bold text-lg">{title}</span>
+        </div>
+      )}
+
+      <ul class:list={['space-y-0.5 text-sm', depth > 0 && 'ml-3 border-l border-gray-200 dark:border-white/10 pl-2']}>
+        {items.map((item) => {
+          const isActive = Boolean(item.link && currentPath && item.link === currentPath);
+          return (
+            <li>
+              {item.link ? (
+                <a
+                  href={item.link}
+                  class:list={[
+                    'flex items-center gap-1 px-2 py-1.5 rounded-md transition-colors',
+                    isActive
+                      ? 'bg-primary text-white dark:bg-secondary dark:text-gray-900 font-medium'
+                      : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10',
+                  ]}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <ChevronRight class="w-3.5 h-3.5 shrink-0 opacity-60" />
+                  <span class="line-clamp-2">{item.text}</span>
+                </a>
+              ) : (
+                <div class="flex items-center gap-1 px-2 py-1.5 text-gray-800 dark:text-gray-200 font-medium">
+                  <span class="line-clamp-2">{item.text}</span>
+                </div>
+              )}
+
+              {item.items && item.items.length > 0 && (
+                <Astro.self items={item.items} currentPath={currentPath} depth={depth + 1} title={title} />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  )
+}

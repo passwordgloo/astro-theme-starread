@@ -1,33 +1,34 @@
 ---
-import { themeConfig } from '@theme/config';
 import { Calendar } from "@lucide/astro";
 
+/**
+ * 日历统计小部件
+ *
+ * 百分比属于「随时变化的运行期数据」，因此分两层：
+ * 1. 构建期先渲染一份快照，保证无 JS 时也有内容、且首屏不跳动
+ * 2. 浏览器端用本地时间重新计算并覆盖，避免站点部署后停留在构建当天
+ */
 const now = new Date();
 const currentYear = now.getFullYear();
 const currentMonth = now.getMonth() + 1;
 
-const language = themeConfig.language || 'zh';
-let adjustedDay;
 const totalWeekDays = 7;
-
-if (language === 'zh') {
-  adjustedDay = now.getDay() === 0 ? 7 : now.getDay();
-} else {
-  adjustedDay = now.getDay() === 0 ? 1 : now.getDay() + 1;
-}
-
+// 周一为一周起始：周日（0）归为 7
+const adjustedDay = now.getDay() === 0 ? totalWeekDays : now.getDay();
 const weekProgress = Math.round((adjustedDay / totalWeekDays) * 100);
-
-const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
-const currentMonthName = monthNames[currentMonth - 1];
 
 const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
 const monthProgress = Math.round((now.getDate() / daysInMonth) * 100);
 
-const yearProgress = Math.round(((now.getMonth() * 30 + now.getDate()) / 365) * 100);
+const yearStart = new Date(currentYear, 0, 1).getTime();
+const yearEnd = new Date(currentYear + 1, 0, 1).getTime();
+const yearProgress = Math.round(((now.getTime() - yearStart) / (yearEnd - yearStart)) * 100);
+
+const monthName = new Intl.DateTimeFormat('zh-CN', { month: 'long' }).format(now);
+const dayInMonth = now.getDate();
 ---
 
-<div class="bg-white/70 backdrop-blur-xl border border-gray-200/50 shadow-[0_1px_0_0_rgba(255,255,255,0.6)_inset,0_8px_30px_rgba(0,0,0,0.06)] dark:bg-gray-900/70 dark:backdrop-blur-xl dark:border-gray-700/50 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.08)_inset,0_8px_30px_rgba(0,0,0,0.35)] rounded-lg shadow-sm p-4">
+<div class="bg-white/70 backdrop-blur-xl border border-gray-200/50 shadow-[0_1px_0_0_rgba(255,255,255,0.6)_inset,0_8px_30px_rgba(0,0,0,0.06)] dark:bg-gray-900/70 dark:backdrop-blur-xl dark:border-gray-700/50 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.08)_inset,0_8px_30px_rgba(0,0,0,0.35)] rounded-lg shadow-sm p-4" data-calendar-widget>
   <div class="flex items-center space-x-2 mb-4">
     <Calendar class="w-5 h-5 text-primary dark:text-secondary" />
     <span class="text-gray-900 dark:text-white font-bold text-lg">日历统计</span>
@@ -37,55 +38,145 @@ const yearProgress = Math.round(((now.getMonth() * 30 + now.getDate()) / 365) * 
     <div class="relative pt-1">
       <div class="flex mb-2 items-center justify-between">
         <div>
-          <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-green-600 bg-green-100 dark:text-green-400 dark:bg-green-900/30">
+          <span data-label="week" class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-green-600 bg-green-100 dark:text-green-400 dark:bg-green-900/30">
             本周进度 ({adjustedDay}/{totalWeekDays})
           </span>
         </div>
         <div class="text-right">
-          <span class="text-xs font-semibold inline-block text-green-600 dark:text-green-400">
+          <span data-value="week" class="text-xs font-semibold inline-block text-green-600 dark:text-green-400">
             {weekProgress}%
           </span>
         </div>
       </div>
       <div class="overflow-hidden h-2 mb-4 text-xs flex rounded bg-green-100 dark:bg-green-900/30">
-        <div style={`width: ${weekProgress}%`} class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-green-500"></div>
-      </div>
-    </div>
-  
-    <div class="relative pt-1">
-      <div class="flex mb-2 items-center justify-between">
-        <div>
-          <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-600 bg-blue-100 dark:text-blue-400 dark:bg-blue-900/30">
-            {currentMonthName}进度 ({now.getDate()}/{daysInMonth})
-          </span>
-        </div>
-        <div class="text-right">
-          <span class="text-xs font-semibold inline-block text-blue-600 dark:text-blue-400">
-            {monthProgress}%
-          </span>
-        </div>
-      </div>
-      <div class="overflow-hidden h-2 mb-4 text-xs flex rounded bg-blue-100 dark:bg-blue-900/30">
-        <div style={`width: ${monthProgress}%`} class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-500"></div>
+        <div data-bar="week" style={`width: ${weekProgress}%`} class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-green-500"></div>
       </div>
     </div>
 
     <div class="relative pt-1">
       <div class="flex mb-2 items-center justify-between">
         <div>
-          <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-purple-600 bg-purple-100 dark:text-purple-400 dark:bg-purple-900/30">
+          <span data-label="month" class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-600 bg-blue-100 dark:text-blue-400 dark:bg-blue-900/30">
+            {monthName}进度 ({dayInMonth}/{daysInMonth})
+          </span>
+        </div>
+        <div class="text-right">
+          <span data-value="month" class="text-xs font-semibold inline-block text-blue-600 dark:text-blue-400">
+            {monthProgress}%
+          </span>
+        </div>
+      </div>
+      <div class="overflow-hidden h-2 mb-4 text-xs flex rounded bg-blue-100 dark:bg-blue-900/30">
+        <div data-bar="month" style={`width: ${monthProgress}%`} class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-500"></div>
+      </div>
+    </div>
+
+    <div class="relative pt-1">
+      <div class="flex mb-2 items-center justify-between">
+        <div>
+          <span data-label="year" class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-purple-600 bg-purple-100 dark:text-purple-400 dark:bg-purple-900/30">
             {currentYear}年进度
           </span>
         </div>
         <div class="text-right">
-          <span class="text-xs font-semibold inline-block text-purple-600 dark:text-purple-400">
+          <span data-value="year" class="text-xs font-semibold inline-block text-purple-600 dark:text-purple-400">
             {yearProgress}%
           </span>
         </div>
       </div>
       <div class="overflow-hidden h-2 mb-4 text-xs flex rounded bg-purple-100 dark:bg-purple-900/30">
-        <div style={`width: ${yearProgress}%`} class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-purple-500"></div>
+        <div data-bar="year" style={`width: ${yearProgress}%`} class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-purple-500"></div>
       </div>
     </div>
   </div>
 </div>
+
+<script>
+  /**
+   * 用浏览者的本地时间重算进度
+   *
+   * 构建产物是静态 HTML，构建时的月份/日期会一直保留到重新构建，
+   * 因此这里在页面加载后（含 Astro 客户端路由切换）重新计算并写入 DOM。
+   */
+  const LABELS: Record<string, { week: (d: number, t: number) => string; month: (m: string, d: number, t: number) => string; year: (y: number) => string }> = {
+    zh: {
+      week: (d, t) => `本周进度 (${d}/${t})`,
+      month: (m, d, t) => `${m}进度 (${d}/${t})`,
+      year: (y) => `${y}年进度`,
+    },
+    en: {
+      week: (d, t) => `Week (${d}/${t})`,
+      month: (m, d, t) => `${m} (${d}/${t})`,
+      year: (y) => `Year ${y}`,
+    },
+    ja: {
+      week: (d, t) => `今週 (${d}/${t})`,
+      month: (m, d, t) => `${m} (${d}/${t})`,
+      year: (y) => `${y}年の進捗`,
+    },
+    ko: {
+      week: (d, t) => `이번 주 (${d}/${t})`,
+      month: (m, d, t) => `${m} (${d}/${t})`,
+      year: (y) => `${y}년 진행률`,
+    },
+    ru: {
+      week: (d, t) => `Неделя (${d}/${t})`,
+      month: (m, d, t) => `${m} (${d}/${t})`,
+      year: (y) => `Год ${y}`,
+    },
+  };
+
+  const MONTHS: Record<string, string[]> = {
+    zh: ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'],
+    en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    ja: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+    ko: ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'],
+    ru: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'],
+  };
+
+  function detectLang(): string {
+    const first = window.location.pathname.replace(/^\/|\/$/g, '').split('/')[0];
+    return ['en', 'ja', 'ko', 'ru'].includes(first) ? first : 'zh';
+  }
+
+  function setProgress(root: HTMLElement, key: 'week' | 'month' | 'year', percent: number, text: string) {
+    const label = root.querySelector<HTMLElement>(`[data-label="${key}"]`);
+    const value = root.querySelector<HTMLElement>(`[data-value="${key}"]`);
+    const bar = root.querySelector<HTMLElement>(`[data-bar="${key}"]`);
+    if (label) label.textContent = text;
+    if (value) value.textContent = `${percent}%`;
+    if (bar) bar.style.width = `${percent}%`;
+  }
+
+  function updateCalendar() {
+    const roots = document.querySelectorAll<HTMLElement>('[data-calendar-widget]');
+    if (roots.length === 0) return;
+
+    const now = new Date();
+    const lang = detectLang();
+    const text = LABELS[lang] || LABELS.zh;
+    const monthNames = MONTHS[lang] || MONTHS.zh;
+
+    const totalWeekDays = 7;
+    const day = now.getDay() === 0 ? totalWeekDays : now.getDay();
+    const weekPercent = Math.round((day / totalWeekDays) * 100);
+
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const monthPercent = Math.round((now.getDate() / daysInMonth) * 100);
+
+    const yearStart = new Date(now.getFullYear(), 0, 1).getTime();
+    const yearEnd = new Date(now.getFullYear() + 1, 0, 1).getTime();
+    const yearPercent = Math.round(((now.getTime() - yearStart) / (yearEnd - yearStart)) * 100);
+
+    roots.forEach((root) => {
+      setProgress(root, 'week', weekPercent, text.week(day, totalWeekDays));
+      setProgress(root, 'month', monthPercent, text.month(monthNames[now.getMonth()], now.getDate(), daysInMonth));
+      setProgress(root, 'year', yearPercent, text.year(now.getFullYear()));
+    });
+  }
+
+  updateCalendar();
+  document.addEventListener('astro:page-load', updateCalendar);
+  // 跨零点停留的页面也能刷新到新的一天
+  setInterval(updateCalendar, 60 * 1000);
+</script>

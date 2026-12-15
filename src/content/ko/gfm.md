@@ -4,6 +4,8 @@ categories: [테마 소개]
 cover: /cover/20e6c8ef356dd961.avif
 description: 마크다운 문법
 date: 2026-06-30 12:58:33
+layout: blog
+permalink: gfm
 ---
 
 Astro는 기본적인 마크다운 사용법을 기본적으로 지원합니다. 구체적인 내용은 다음과 같습니다:

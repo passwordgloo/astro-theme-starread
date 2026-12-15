@@ -1,0 +1,31 @@
+{
+  "generatedAt": "2026-12-15T05:47:27.647Z",
+  "total": 28,
+  "languages": [
+    {
+      "lang": "zh",
+      "file": "/search/zh.json",
+      "count": 8
+    },
+    {
+      "lang": "en",
+      "file": "/search/en.json",
+      "count": 5
+    },
+    {
+      "lang": "ja",
+      "file": "/search/ja.json",
+      "count": 5
+    },
+    {
+      "lang": "ko",
+      "file": "/search/ko.json",
+      "count": 5
+    },
+    {
+      "lang": "ru",
+      "file": "/search/ru.json",
+      "count": 5
+    }
+  ]
+}

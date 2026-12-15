@@ -1,23 +1,22 @@
 ---
-import { getCollection } from 'astro:content';
 import TagLayout from '@theme/layouts/Tag.astro';
+import { loadEntries, filterByLang } from '@theme/lib/content';
+import { DEFAULT_LANG } from '@theme/lib/i18n';
 
-const docs = await getCollection('docs');
+const entries = filterByLang(await loadEntries(), DEFAULT_LANG);
 
 const tagCounts: Record<string, number> = {};
-docs.forEach(doc => {
-  doc.data.tags?.forEach(tag => {
+entries.forEach((item) => {
+  item.tags.forEach((tag) => {
     tagCounts[tag] = (tagCounts[tag] || 0) + 1;
   });
 });
 
 const sortedTags = Object.entries(tagCounts).sort(([, a], [, b]) => b - a);
-const pageTitle = '所有标签';
 ---
 
-<TagLayout 
-  title={pageTitle} 
-  tagName="所有标签" 
-  articles={[]} 
-  allTags={Object.fromEntries(sortedTags)} 
+<TagLayout
+  title="所有标签"
+  items={[]}
+  allTags={Object.fromEntries(sortedTags)}
 />

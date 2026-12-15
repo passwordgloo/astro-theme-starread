@@ -14,7 +14,7 @@
       "@pages/*": ["./src/pages/*"],
       "@scripts/*": ["./scripts/*"],
       "@styles/*": ["./src/styles/*"],
-      "@utils/*": ["./src/utils/*"],
+      "@lib/*": ["./src/lib/*"],
       "@config": ["./starread.config.ts"]
     }
   }

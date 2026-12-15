@@ -4,6 +4,8 @@ categories: [主题介绍]
 cover: /cover/20e6c8ef356dd961.avif
 description: Markdown语法
 date: 2026-06-30 12:58:33
+layout: blog
+permalink: gfm
 ---
 
 Astro 原生支持Markdown基本用法，具体如下：

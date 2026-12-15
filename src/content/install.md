@@ -4,6 +4,8 @@ categories: [主题介绍]
 description: Star Read是一个出色、简洁且精致的Astro博客主题，提供多种安装方式，项目结构清晰，具备现代UI、搜索支持、响应式设计、主题切换等功能，还提供搜索、主题定制和评论系统的详细配置。
 cover: /cover/2c614caca4dd46a2.avif
 date: 2026-06-30 12:58:33
+layout: blog
+permalink: install
 ---
 
 <div align="center">
@@ -27,6 +29,8 @@ date: 2026-06-30 12:58:33
 - 🌙 深色/浅色主题自动切换
 - 🏷️ 标签和分类支持
 - 📊 文章统计和作者信息展示
+- 🗂️ 单一内容集合：由 frontmatter 的 `layout` 决定 blog / doc / post / page 版式
+- 🔗 永久链接 + `translationKey`，语言切换可在 `/xxe3df` 与 `/en/3d84G3` 之间互相映射
 
 ## 📂 项目结构
 
@@ -34,10 +38,15 @@ date: 2026-06-30 12:58:33
 /
 ├── src/
 │   ├── components/     # 组件文件
-│   ├── content/        # 内容配置
-│   ├── layouts/        # 布局模板
+│   ├── content/        # Markdown 内容
+│   ├── layouts/        # 版式（blog / doc / post / page）
+│   ├── lib/            # i18n、内容解析与永久链接
 │   ├── pages/          # 页面路由
-│   └── styles/         # 样式文件
+│   ├── search/         # 搜索实现（本地 / Algolia）
+│   ├── styles/         # 样式文件
+│   ├── types/          # 类型声明
+│   └── index.ts        # 统一导出入口
+├── scripts/            # 构建脚本（搜索索引、frontmatter）
 ├── public/             # 静态资源
 └── dist/               # 构建输出
 ```
@@ -139,7 +148,7 @@ yarn add astro-theme-starread
 ```astro
 ---
 // 直接从 node_modules 中的主题导入组件
-import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
+import { NavBar, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
 ---
 
 <html>
@@ -152,15 +161,12 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
     <!-- 使用 node_modules 中的 NavBar 组件 -->
     <NavBar />
     
-    <!-- 使用 node_modules 中的 ThemeToggle 组件 -->
-    <ThemeToggle />
-    
     <article>
       <!-- 使用带属性的 ArticleInfo 组件 -->
       <ArticleInfo 
         title="我的文章"
         date="2024-01-01"
-        author="作者名称"
+        tags={['技术']}
       />
       <p>文章内容...</p>
     </article>
@@ -168,36 +174,61 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
     <aside>
       <!-- 使用侧边栏组件 -->
       <AuthorWidget />
-      <TagCloud />
+      <TagCloud tagCounts={{ 技术: 3 }} />
     </aside>
   </body>
 </html>
 ```
 
-3. **直接从 node_modules 使用布局**：
+3. **直接从 node_modules 使用版式**：
 
 ```astro
 ---
-// 直接从 node_modules 中的主题导入布局
-import { article as ArticleLayout } from 'astro-theme-starread';
+// 直接从 node_modules 中的主题导入版式
+import { Article } from 'astro-theme-starread';
 
-// 应用来自 node_modules 的布局
-export const layout = ArticleLayout;
-
-// 您的内容
-export const content = {
-  title: "我的博客文章",
-  date: "2024-01-01",
-  author: "作者名称",
-  tags: ["技术", "博客"]
+// 作为组件使用，并传入解析后的条目
+const entry = {
+  id: 'hello',
+  lang: 'zh',
+  layout: 'blog',
+  permalink: 'hello',
+  url: '/hello',
+  title: '我的博客文章',
+  cover: '/defaultCover.jpg',
+  categories: ['技术'],
+  tags: ['技术'],
+  words: 0,
 };
 ---
 
-<!-- 此内容将在 node_modules 的布局中渲染 -->
-<main>
-  <p>这是我博客文章的内容。它将在主题的文章布局中渲染。</p>
-</main>
+<Article item={entry}>
+  <p>这是我博客文章的内容。</p>
+</Article>
 ```
+
+## 🗂️ 内容与版式
+
+所有 Markdown 文件都放在 `src/content`，同属唯一的 `content` 集合，**版式由 frontmatter 决定**：
+
+```md
+---
+title: 快速开始
+layout: blog              # blog | doc | post | page
+permalink: xxe3df         # 永久链接，缺省时自动生成
+translationKey: getting-started   # 跨语言互链键，缺省为去掉语言前缀的路径
+---
+```
+
+| `layout` | 版式 | 左侧目录 |
+| :-- | :-- | :-- |
+| `blog` | 单篇文章 | 无 |
+| `doc` | 文档合集 | 由文件结构自动生成 |
+| `post` | 文章合集 | 由 frontmatter 的 `sidebar` 指定 |
+| `page` | 空白页面 | 无，页面完全自定义 |
+
+- 版式名称可改：在 `collections.layouts` 中把 `blog` 改成 `article`，文章里写 `layout: article` 即可。
+- 所有文章都走永久链接：默认语言为 `/xxe3df`，英文为 `/en/3d84G3`；文件名可用中文。
 
 ## 🧞 命令
 
@@ -207,7 +238,6 @@ export const content = {
 | `pnpm dev`               | 启动本地开发服务器 `localhost:4321`            |
 | `pnpm preview`           | 本地预览构建结果                               |
 | `pnpm algolia`           | 推送数据到Algolia搜索                          |
-| `pnpm release`           | 版本管理（更新版本号、生成提交等）             |
 
 ## 🔍 搜索
 
@@ -221,7 +251,7 @@ export const content = {
 ## 🔧 Twikoo 评论
 
 >[!tip]
->如需启用twikoo，请修改`src/compponents/Comment.astro`中的第13行`envId`为您的[twikoo环境地址](https://twikoo.js.org/backend.html)。
+>如需启用twikoo，请修改`src/components/Comment.astro`中的`envId`为您的[twikoo环境地址](https://twikoo.js.org/backend.html)。
 
 ```js
 <script>

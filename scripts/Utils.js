@@ -1,8 +1,40 @@
 import fs from 'fs';
 import path from 'path';
 
-const SUPPORTED_LANGS = ['zh', 'en', 'ja', 'ko', 'ru'];
-const DEFAULT_LANG = 'zh';
+export const SUPPORTED_LANGS = ['zh', 'en', 'ja', 'ko', 'ru'];
+export const DEFAULT_LANG = 'zh';
+
+const MARKDOWN_EXT = ['.md', '.mdx'];
+
+/** 文件路径 → 语言代码（src/content 下的一级目录命中语言时生效） */
+export function getLangOfPath(filePath) {
+  const parts = filePath.split(/[\\/]/);
+  const contentIndex = parts.indexOf('content');
+  const first = contentIndex === -1 ? '' : parts[contentIndex + 1];
+  return SUPPORTED_LANGS.includes(first) ? first : DEFAULT_LANG;
+}
+
+/** 生成 6 位小写短码作为永久链接 */
+export function randomPermalink() {
+  return Math.random().toString(36).slice(2, 8).padEnd(6, '0');
+}
+
+/** 递归收集目录下的 Markdown 文件 */
+export function collectMarkdownFiles(dir) {
+  const files = [];
+  if (!fs.existsSync(dir)) return files;
+
+  for (const item of fs.readdirSync(dir)) {
+    const itemPath = path.join(dir, item);
+    if (fs.statSync(itemPath).isDirectory()) {
+      files.push(...collectMarkdownFiles(itemPath));
+    } else if (MARKDOWN_EXT.includes(path.extname(item).toLowerCase())) {
+      files.push(itemPath);
+    }
+  }
+
+  return files;
+}
 
 export function parseFrontmatter(fileContent) {
   const normalizedContent = fileContent.replace(/\r\n/g, '\n');
@@ -153,7 +185,7 @@ export function countMarkdownFiles(dir) {
       const stats = fs.statSync(itemPath);
       if (stats.isDirectory()) {
         countInDir(itemPath);
-      } else if (path.extname(item).toLowerCase() === '.md') {
+      } else if (MARKDOWN_EXT.includes(path.extname(item).toLowerCase())) {
         count++;
       }
     }
@@ -162,14 +194,24 @@ export function countMarkdownFiles(dir) {
   return count;
 }
 
-export function updateFrontmatter(filePath) {
+/**
+ * 补齐 frontmatter 的必备字段
+ *
+ * - date：缺省写入当前时间
+ * - layout：缺省按单篇文章（blog）写入
+ * - permalink：缺省写入随机短码，保证所有文章都有稳定的永久链接
+ *
+ * @param {string} filePath Markdown 文件路径
+ * @param {{ layout?: string, permalink?: string }} [defaults] 缺省值
+ */
+export function updateFrontmatter(filePath, defaults = {}) {
   try {
     const content = fs.readFileSync(filePath, 'utf8');
     const lines = content.split('\n');
-    
+
     let frontmatterStart = -1;
     let frontmatterEnd = -1;
-    
+
     for (let i = 0; i < lines.length; i++) {
       if (lines[i].trim() === '---') {
         if (frontmatterStart === -1) {
@@ -180,38 +222,34 @@ export function updateFrontmatter(filePath) {
         }
       }
     }
-    
+
     if (frontmatterStart === -1 || frontmatterEnd === -1) {
       return false;
     }
-    
+
     const frontmatterLines = lines.slice(frontmatterStart + 1, frontmatterEnd);
-    let hasDate = false;
-    
-    for (const line of frontmatterLines) {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('date:')) {
-        hasDate = true;
-        break;
-      }
-    }
-    
-    if (hasDate) {
+    const hasKey = (key) => frontmatterLines.some((line) => line.trim().startsWith(`${key}:`));
+
+    const additions = [];
+
+    if (!hasKey('date')) additions.push(`date: ${getCurrentDate()}`);
+    if (!hasKey('layout') && defaults.layout) additions.push(`layout: ${defaults.layout}`);
+    if (!hasKey('permalink') && defaults.permalink) additions.push(`permalink: ${defaults.permalink}`);
+
+    if (additions.length === 0) {
       return false;
     }
-    
-    const updatedFrontmatterLines = [...frontmatterLines];
-    updatedFrontmatterLines.push(`date: ${getCurrentDate()}`);
-    
+
     const updatedLines = [
       ...lines.slice(0, frontmatterStart + 1),
-      ...updatedFrontmatterLines,
-      ...lines.slice(frontmatterEnd)
+      ...frontmatterLines,
+      ...additions,
+      ...lines.slice(frontmatterEnd),
     ];
-    
+
     fs.writeFileSync(filePath, updatedLines.join('\n'), 'utf8');
     return true;
-    
+
   } catch {
     return false;
   }

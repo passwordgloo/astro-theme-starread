@@ -2,6 +2,10 @@ packages:
   - '.'
   - 'npm'
 
+# 允许在仓库根目录直接执行 pnpm add/remove（等价于旧的 .npmrc 配置，
+# 但放在这里不会触发 npm 的 “Unknown project config” 警告）
+ignoreWorkspaceRootCheck: true
+
 allowBuilds:
   esbuild: false
   sharp: false

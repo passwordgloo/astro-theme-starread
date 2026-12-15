@@ -25,23 +25,30 @@
 ```text
 /
 ├── src/
-│   ├── components/     # Файлы компонентов
-│   ├── content/        # Конфигурация контента
-│   ├── layouts/        # Шаблоны макетов
+│   ├── components/     # Компоненты
+│   ├── content/        # Markdown-контент
+│   ├── layouts/        # Макеты (blog / doc / post / page)
+│   ├── lib/            # i18n, разбор контента и постоянные ссылки
 │   ├── pages/          # Маршруты страниц
-│   └── styles/         # Файлы стилей
+│   ├── search/         # Поиск (локальный / Algolia)
+│   ├── styles/         # Стили
+│   ├── types/          # Объявления типов
+│   └── index.ts        # Единая точка экспорта
+├── scripts/            # Скрипты сборки (индекс поиска, frontmatter)
 ├── public/             # Статические ресурсы
 └── dist/               # Результат сборки
 ```
 
 ## 🚀 Характеристики
 
-- 🎨 модернизац пользовательск интерфейс
-- 🔍 автоматическ создан местн индексирова, поддержива местн отключ поисков связа с Algolia
-- 📱 реактивн дизайн, доступн мобильн телефон, PC
-- 🌙 темн/светл тем автоматическ переключен
-- 🏷 ️ значк и классификац поддержа
-- 📊 стат статистик и автор информац показа
+- 🎨 современный дизайн интерфейса
+- 🔍 автоматическое создание локального индекса, поддержка офлайн-поиска и поиска Algolia
+- 📱 адаптивный дизайн для телефонов и ПК
+- 🌙 автоматическое переключение тёмной/светлой темы
+- 🏷️ поддержка тегов и категорий
+- 📊 статистика статей и информация об авторе
+- 🗂️ единая коллекция контента: поле `layout` в frontmatter задаёт blog / doc / post / page
+- 🔗 постоянные ссылки + `translationKey`, поэтому `/xxe3df` и `/en/3d84G3` связаны между собой
 
 ## 📦 Установка
 
@@ -143,7 +150,7 @@ yarn add astro-theme-starread
 ```astro
 ---
 // Прямое импортирование компонентов из темы в node_modules
-import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
+import { NavBar, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
 ---
 
 <html>
@@ -156,15 +163,12 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
     <!-- Использование компонента NavBar из node_modules -->
     <NavBar />
     
-    <!-- Использование компонента ThemeToggle из node_modules -->
-    <ThemeToggle />
-    
     <article>
       <!-- Использование компонента ArticleInfo с атрибутами -->
       <ArticleInfo 
         title="Моя статья"
         date="2024-01-01"
-        author="Имя автора"
+        tags={['технологии']}
       />
       <p>Содержание статьи...</p>
     </article>
@@ -172,7 +176,7 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
     <aside>
       <!-- Использование боковых компонентов -->
       <AuthorWidget />
-      <TagCloud />
+      <TagCloud tagCounts={{ технологии: 3 }} />
     </aside>
   </body>
 </html>
@@ -183,25 +187,52 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
 ```astro
 ---
 // Прямое импортирование макета из темы в node_modules
-import { article as ArticleLayout } from 'astro-theme-starread';
+import { Article } from 'astro-theme-starread';
 
-// Применение макета из node_modules
-export const layout = ArticleLayout;
-
-// Ваш контент
-export const content = {
-  title: "Моя статья в блоге",
-  date: "2024-01-01",
-  author: "Имя автора",
-  tags: ["технологии", "блог"]
+// Использование как компонента с разобранной записью
+const entry = {
+  id: 'hello',
+  lang: 'zh',
+  layout: 'blog',
+  permalink: 'hello',
+  url: '/hello',
+  title: 'Моя статья в блоге',
+  cover: '/defaultCover.jpg',
+  categories: ['технологии'],
+  tags: ['технологии'],
+  words: 0,
 };
 ---
 
-<!-- Этот контент будет отображаться в макете из node_modules -->
-<main>
-  <p>Это содержание моей статьи в блоге. Оно будет отображаться в макете статьи темы.</p>
-</main>
+<Article item={entry}>
+  <p>Это содержание моей статьи в блоге.</p>
+</Article>
 ```
+## 🗂️ Контент и макеты
+
+Все файлы Markdown находятся в `src/content` и входят в единую коллекцию `content`.
+**Макет задаётся в frontmatter, а не каталогом**：
+
+```md
+---
+title: Быстрый старт
+layout: blog              # blog | doc | post | page
+permalink: xxe3df         # постоянная ссылка, генерируется автоматически
+translationKey: getting-started   # ключ связи переводов, по умолчанию путь без языка
+---
+```
+
+| `layout` | Макет | Левая панель |
+| :-- | :-- | :-- |
+| `blog` | отдельная статья | нет |
+| `doc` | коллекция документации | строится по структуре каталогов |
+| `post` | коллекция статей | задаётся полем `sidebar` в frontmatter |
+| `page` | пустая страница | нет, полностью своя вёрстка |
+
+- Имена макетов можно менять: переименуйте `blog` в `article` в `collections.layouts` и пишите `layout: article`.
+- Все статьи доступны по постоянной ссылке: `/xxe3df` для основного языка, `/en/3d84G3` для английского.
+- Имена файлов могут быть на китайском; `scripts/AutoUpdateFrontmatter.js` добавляет `layout`, `permalink` и `date`.
+
 ## 🧞 Команды
 
 | Команда                 | Описание                                       |
@@ -210,7 +241,6 @@ export const content = {
 | `pnpm dev`               | Запустить локальный сервер разработки `localhost:4321` |
 | `pnpm preview`           | Предварительный просмотр результата сборки локально |
 | `pnpm algolia`           | Отправить данные в поиск Algolia                |
-| `pnpm release`           | Управление версиями (обновление номера версии, создание коммитов и т.д.) |
 
 ## 🔍 Поиск
 
@@ -254,22 +284,29 @@ ALGOLIA_WRITE_API_KEY=Ключ API для записи (для загрузки 
 
 ## ⚙️ Настройка
 
-Вы можете настроить тему, изменив файл `starread.config.ts` в корневом каталоге, включая заголовок сайта, меню навигации, информацию об авторе, отображение компонентов боковой панели и т.д.
+Измените `starread.config.ts` в корневом каталоге, чтобы настроить информацию о сайте, навигацию, боковые панели, виджеты, поиск и имена макетов. Все тексты одного языка собраны в одной записи `locales`.
 
-Пример конфигурации：
 ```typescript
-// Изменить заголовок сайта
-site: {
-  title: 'Мой блог',
-  // ...дополнительные настройки
-}
-
-// Настроить меню навигации
-nav: [
-  { name: '首页', href: '/' },
-  { name: '关于', href: '/about' },
-  // ...дополнительные пункты меню
-]
+export const themeConfig: StarreadThemeConfig = {
+  lang: 'zh',
+  locales: {
+    '/': {
+      title: 'Мой блог',
+      description: 'Современная тема блога на Astro',
+      navbar: [{ icon: 'Home', name: 'Главная', href: '/', indent: 0 }],
+      footer: { text: '© 2025 Мой блог' },
+    },
+    '/en/': {
+      title: 'My Blog',
+      navbar: [{ icon: 'Home', name: 'Home', href: '/en/', indent: 0 }],
+    },
+  },
+  // Здесь можно переименовать макет, затем писать layout: article
+  collections: {
+    layouts: { blog: 'blog', doc: 'doc', post: 'post', page: 'page' },
+  },
+  search: { provider: 'local' },
+};
 ```
 
 ## 🔧 Настройка комментариев Twikoo

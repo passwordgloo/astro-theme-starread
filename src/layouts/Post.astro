@@ -1,0 +1,25 @@
+---
+/**
+ * post 版式
+ *
+ * 版式与 doc 一致，区别是左侧目录由文章 frontmatter 的 `sidebar` 字段指定。
+ */
+import Collection from '@theme/layouts/Collection.astro';
+import { buildPostSidebar } from '@theme/lib/collection';
+import type { ResolvedEntry } from '@theme/lib/content';
+import { useTranslations } from '@theme/lib/i18n';
+
+interface Props {
+  item: ResolvedEntry;
+  alternates?: Record<string, string> | null;
+}
+
+const { item, alternates = null } = Astro.props;
+
+const nav = buildPostSidebar(item.sidebar);
+const t = useTranslations(item.lang);
+---
+
+<Collection item={item} nav={nav} navTitle={t.sidebar.docNav} alternates={alternates}>
+  <slot />
+</Collection>

@@ -1,4 +1,9 @@
 ---
+/**
+ * blog 版式（单篇文章）
+ *
+ * 两栏布局：中间正文 + 右侧边栏，不显示左侧目录。
+ */
 import Base from '@theme/layouts/Base.astro';
 import ArticleInfo from '@theme/components/ArticleInfo.astro';
 import AuthorWidget from '@theme/widgets/AuthorWidget.astro';
@@ -6,39 +11,48 @@ import TagCloud from '@theme/widgets/TagCloud.astro';
 import ArticleTOC from '@theme/components/ArticleTOC.astro';
 import Comment from '@theme/components/Comment.astro';
 import { themeConfig } from '@theme/config';
+import { formatDate } from '@theme/lib/format';
+import type { ResolvedEntry } from '@theme/lib/content';
 
-const { entry, wordCount, formatDate } = Astro.props;
+interface Props {
+  item: ResolvedEntry;
+  /** 各语言对应的本文地址，供语言切换器使用 */
+  alternates?: Record<string, string> | null;
+}
+
+const { item, alternates = null } = Astro.props;
 const sidebarConfig = themeConfig.sidebar.article;
+const canonical = new URL(item.url, Astro.site ?? Astro.url);
 
 const tagCounts: Record<string, number> = {};
-entry?.data?.tags?.forEach(tag => {
+item.tags.forEach((tag) => {
   tagCounts[tag] = (tagCounts[tag] || 0) + 1;
 });
 ---
 
-<Base title={Astro.props.title} navbarTransparent={true}>
+<Base title={item.title} navbarTransparent={true} alternates={alternates}>
   <Fragment slot="head">
-    <!--  canonical链接，优先使用永久链接，否则使用slug -->
-    <link rel="canonical" href={entry?.data?.permalink || (Astro.url.pathname)} />
+    <link rel="canonical" href={canonical} />
   </Fragment>
-  
+
   <Fragment slot="header">
-    <ArticleInfo 
-      title={entry?.data?.title || Astro.props.title}
-      cover={entry?.data?.cover || Astro.props.cover || themeConfig.defaultCover}
-      date={formatDate?.(entry?.data?.date) || Astro.props.date}
-      tags={entry?.data?.tags || Astro.props.tags || []}
-      categories={entry?.data?.categories || Astro.props.categories || []}
-      wordCount={wordCount || Astro.props.wordCount || 0}
-      permalink={entry?.data?.permalink || Astro.props.permalink}
+    <ArticleInfo
+      title={item.title}
+      cover={item.cover}
+      date={formatDate(item.date)}
+      tags={item.tags}
+      categories={item.categories}
+      wordCount={item.wordCount}
+      permalink={item.url}
     />
   </Fragment>
-  
-  <!-- 左侧内容 -->
+
   <slot />
-  <Comment/>
-  
-  <!-- 右侧边栏 -->
+
+  <div class="mt-6">
+    <Comment />
+  </div>
+
   <Fragment slot="sidebar">
     {sidebarConfig.authorWidget && <AuthorWidget />}
     {sidebarConfig.tag && <TagCloud tagCounts={tagCounts} />}

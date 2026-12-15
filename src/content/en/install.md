@@ -4,6 +4,8 @@ categories: [Theme Introduction]
 description: Star Read is an excellent, concise and elegant Astro blog theme that provides multiple installation methods, has a clear project structure, and features modern UI, search support, responsive design, theme switching, etc. It also provides detailed configuration for search, theme customization and comment systems.
 cover: /cover/2c614caca4dd46a2.avif
 date: 2026-06-30 12:58:33
+layout: blog
+permalink: install
 ---
 
 <div align="center">
@@ -27,17 +29,24 @@ date: 2026-06-30 12:58:33
 - 🌙 Automatic dark/light theme switching
 - 🏷️ Tag and category support
 - 📊 Article statistics and author information display
+- 🗂️ One content collection: the `layout` field decides blog / doc / post / page
+- 🔗 Permalink URLs with `translationKey`, so language switching maps `/en/3d84G3` back to `/xxe3df`
 
 ## 📂 Project Structure
 
 ```text
 /
 ├── src/
-│   ├── components/     # Component files
-│   ├── content/        # Content configuration
-│   ├── layouts/        # Layout templates
-│   ├── pages/          # Page routes
-│   └── styles/         # Style files
+│   ├── components/     # Components
+│   ├── content/        # Markdown content
+│   ├── layouts/        # Layouts (blog / doc / post / page)
+│   ├── lib/            # i18n, content & permalink helpers
+│   ├── pages/          # Routes
+│   ├── search/         # Search providers (local / Algolia)
+│   ├── styles/         # Styles
+│   ├── types/          # Type declarations
+│   └── index.ts        # Single public entry
+├── scripts/            # Build scripts (search index, frontmatter)
 ├── public/             # Static assets
 └── dist/               # Build output
 ```
@@ -139,7 +148,7 @@ yarn add astro-theme-starread
 ```astro
 ---
 // Import components directly from the theme in node_modules
-import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
+import { NavBar, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
 ---
 
 <html>
@@ -152,15 +161,12 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
     <!-- Use the NavBar component from node_modules -->
     <NavBar />
     
-    <!-- Use the ThemeToggle component from node_modules -->
-    <ThemeToggle />
-    
     <article>
       <!-- Use the ArticleInfo component with properties -->
       <ArticleInfo 
         title="My Article"
         date="2024-01-01"
-        author="Author Name"
+        tags={['tech']}
       />
       <p>Article content...</p>
     </article>
@@ -168,7 +174,7 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
     <aside>
       <!-- Use sidebar components -->
       <AuthorWidget />
-      <TagCloud />
+      <TagCloud tagCounts={{ tech: 3 }} />
     </aside>
   </body>
 </html>
@@ -178,26 +184,51 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
 
 ```astro
 ---
-// Import layouts directly from the theme in node_modules
-import { article as ArticleLayout } from 'astro-theme-starread';
+// Import the layout from the theme in node_modules
+import { Article } from 'astro-theme-starread';
 
-// Apply the layout from node_modules
-export const layout = ArticleLayout;
-
-// Your content
-export const content = {
-  title: "My Blog Post",
-  date: "2024-01-01",
-  author: "Author Name",
-  tags: ["Tech", "Blog"]
+// Use it as a component with a normalized entry
+const entry = {
+  id: 'hello',
+  lang: 'zh',
+  layout: 'blog',
+  permalink: 'hello',
+  url: '/hello',
+  title: 'My Blog Post',
+  cover: '/defaultCover.jpg',
+  categories: ['Tech'],
+  tags: ['tech'],
+  words: 0,
 };
 ---
 
-<!-- This content will be rendered in the node_modules layout -->
-<main>
-  <p>This is the content of my blog post. It will be rendered in the theme's article layout.</p>
-</main>
+<Article item={entry}>
+  <p>This is the content of my blog post.</p>
+</Article>
 ```
+
+## 🗂️ Content & Layouts
+
+All markdown files live in `src/content` and belong to the single `content` collection. **The layout is chosen by frontmatter**:
+
+```md
+---
+title: Quick Start
+layout: blog              # blog | doc | post | page
+permalink: xxe3df         # URL segment, generated automatically when omitted
+translationKey: getting-started   # links translations, defaults to the path without language
+---
+```
+
+| `layout` | Layout | Left sidebar |
+| :-- | :-- | :-- |
+| `blog` | single article | none |
+| `doc` | documentation collection | generated from the folder tree |
+| `post` | article collection | defined by `sidebar` in frontmatter |
+| `page` | blank page | none, fully custom |
+
+- Layout names are configurable: rename `blog` to `article` in `collections.layouts` and write `layout: article`.
+- Every article is served from its permalink: `/xxe3df` for the default language, `/en/3d84G3` for English; file names may be Chinese.
 
 ## 🧞 Commands
 
@@ -207,7 +238,6 @@ export const content = {
 | `pnpm dev`               | Start local development server `localhost:4321` |
 | `pnpm preview`           | Preview build results locally |
 | `pnpm algolia`           | Push data to Algolia search |
-| `pnpm release`           | Version management (update version number, generate commits, etc.) |
 
 ## 🔍 Search
 
@@ -221,7 +251,7 @@ Go to [Custom Configuration](/configure)
 ## 🔧 Twikoo Comments
 
 >[!tip]
->If you need to enable twikoo, please modify line 13 `envId` in `src/compponents/Comment.astro` to your [twikoo environment address](https://twikoo.js.org/backend.html).
+>If you need to enable twikoo, please modify the `envId` in `src/components/Comment.astro` to your [twikoo environment address](https://twikoo.js.org/backend.html).
 
 ```js
 <script>

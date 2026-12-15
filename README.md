@@ -30,18 +30,24 @@
 - 🌙 dark/light themes switch automatically
 - 🏷️ tag and category support
 - 📊 article statistics and author information display
-
+- 🗂️ one content collection: the `layout` field in frontmatter decides blog / doc / post / page
+- 🔗 permalink-based URLs with `translationKey`, so the language switcher maps `/en/3d84G3` back to `/xxe3df`
 
 ## 📂 Project Structure
 
 ```text
 /
 ├── src/
-│   ├── components/     # Component files
-│   ├── content/        # Content configuration
-│   ├── layouts/        # Layout templates
-│   ├── pages/          # Page routes
-│   └── styles/         # Style files
+│   ├── components/     # Components
+│   ├── content/        # Markdown content
+│   ├── layouts/        # Layouts (blog / doc / post / page)
+│   ├── lib/            # i18n, content & permalink helpers
+│   ├── pages/          # Routes
+│   ├── search/         # Search providers (local / Algolia)
+│   ├── styles/         # Styles
+│   ├── types/          # Type declarations
+│   └── index.ts        # Single public entry
+├── scripts/            # Build scripts (search index, frontmatter)
 ├── public/             # Static assets
 └── dist/               # Build output
 ```
@@ -141,14 +147,14 @@ yarn add astro-theme-starread
 
 **Direct access to theme components and layouts in node_modules:**
 
-After installation, you can directly import and use components and layouts from the theme package in your Astro files. The components and layouts are accessible through the package's main entry point, making it easy to integrate them into your project.
+After installation, import everything from the package root. All components, layouts and widgets are exported from the single entry `src/index.ts`, while each file can also be imported by path when you only need one of them.
 
 2. **Import and use components directly from node_modules**:
 
 ```astro
 ---
 // Import components directly from the theme in node_modules
-import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
+import { NavBar, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
 ---
 
 <html>
@@ -160,16 +166,12 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
   <body>
     <!-- Use the NavBar component from node_modules -->
     <NavBar />
-    
-    <!-- Use the ThemeToggle component from node_modules -->
-    <ThemeToggle />
-    
     <article>
       <!-- Use the ArticleInfo component with props -->
       <ArticleInfo 
         title="My Article"
         date="2024-01-01"
-        author="Author Name"
+        tags={['tech']}
       />
       <p>Article content here...</p>
     </article>
@@ -177,7 +179,7 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
     <aside>
       <!-- Use sidebar components -->
       <AuthorWidget />
-      <TagCloud />
+      <TagCloud tagCounts={{ tech: 3 }} />
     </aside>
   </body>
 </html>
@@ -187,26 +189,53 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
 
 ```astro
 ---
-// Import layout directly from the theme in node_modules
-import { article as ArticleLayout } from 'astro-theme-starread';
+// Import the layout from the theme in node_modules
+import { Article } from 'astro-theme-starread';
 
-// Apply the layout from node_modules
-export const layout = ArticleLayout;
-
-// Your content
-export const content = {
-  title: "My Blog Post",
-  date: "2024-01-01",
-  author: "Author Name",
-  tags: ["tech", "blogging"]
+// Use it as a component, and pass the normalized entry
+const entry = {
+  id: 'hello',
+  lang: 'zh',
+  layout: 'blog',
+  permalink: 'hello',
+  url: '/hello',
+  title: 'My Blog Post',
+  cover: '/defaultCover.jpg',
+  categories: ['Tech'],
+  tags: ['tech'],
+  words: 0,
 };
 ---
 
-<!-- This content will be rendered inside the layout from node_modules -->
-<main>
-  <p>This is the content of my blog post. It will be rendered inside the article layout from the theme.</p>
-</main>
+<Article item={entry}>
+  <p>This is the content of my blog post.</p>
+</Article>
 ```
+
+## 🗂️ Content & Layouts
+
+All markdown files live in `src/content` and belong to the single `content` collection.
+The **layout is chosen by frontmatter**, not by the folder:
+
+```md
+---
+title: Quick Start
+layout: blog              # blog | doc | post | page
+permalink: xxe3df         # URL segment, generated automatically when omitted
+translationKey: getting-started   # links translations, defaults to the path without language
+---
+```
+
+| `layout` | Layout | Left sidebar |
+| :-- | :-- | :-- |
+| `blog` | single article | none |
+| `doc` | documentation collection | generated from the folder tree |
+| `post` | article collection | defined by `sidebar` in frontmatter |
+| `page` | blank page | none, fully custom |
+
+- Layout names are configurable: rename `blog` to `article` in `collections.layouts` and write `layout: article`.
+- Every article is served from its permalink: `/xxe3df` for the default language, `/en/3d84G3` for English.
+- File names may be Chinese; `scripts/AutoUpdateFrontmatter.js` fills `layout`, `permalink` and `date` when they are missing.
 
 ## 🧞 Commands
 
@@ -216,13 +245,12 @@ export const content = {
 | `pnpm dev`               | Start local development server `localhost:4321` |
 | `pnpm preview`           | Preview build results locally                   |
 | `pnpm algolia`           | Push data to Algolia search                      |
-| `pnpm release`           | Version management (update version number, generate commits, etc.) |
 
 ## 🔍 Search
 
 ### Local Search
 
-Local search is used by default. For first-time use, run `pnpm local` to build local index
+Local search is used by default. The index is generated automatically during `pnpm dev` and `pnpm build`.
 
 ### Algolia Search
 
@@ -260,22 +288,29 @@ By default, local search is used, which is suitable for offline use on the local
 
 ## ⚙️ Custom Configuration
 
-You can customize theme configuration by modifying the `starread.config.ts` file in the root directory, including website title, navigation menu, author information, sidebar component display, etc.
+You can customize the theme by modifying `starread.config.ts` in the root directory: site information, navigation, sidebars, widgets, search provider and layout names. All text of one language lives in its own entry of `locales`.
 
-Example configuration items:
 ```typescript
-// Modify website title
-site: {
-  title: 'My Blog',
-  // ...other configurations
-}
-
-// Custom navigation menu
-nav: [
-  { name: 'Home', href: '/' },
-  { name: 'About', href: '/about' },
-  // ...other menu items
-]
+export const themeConfig: StarreadThemeConfig = {
+  lang: 'zh',
+  locales: {
+    '/': {
+      title: 'My Blog',
+      description: 'Modern blog theme based on Astro',
+      navbar: [{ icon: 'Home', name: 'Home', href: '/', indent: 0 }],
+      footer: { text: '© 2025 My Blog' },
+    },
+    '/en/': {
+      title: 'My Blog',
+      navbar: [{ icon: 'Home', name: 'Home', href: '/en/', indent: 0 }],
+    },
+  },
+  // Rename layouts here, then write `layout: article` in frontmatter
+  collections: {
+    layouts: { blog: 'blog', doc: 'doc', post: 'post', page: 'page' },
+  },
+  search: { provider: 'local' },
+};
 ```
 
 ## 🔧 Twikoo Comment Configuration

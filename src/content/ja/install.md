@@ -4,6 +4,8 @@ categories: [テーマ紹介]
 description: Star Readは優れていて、シンプルで洗練されたAstroブログテーマです。複数のインストール方法を提供し、プロジェクト構造が明確で、モダンなUI、検索サポート、レスポンシブデザイン、テーマ切り替えなどの機能を備えています。また、検索、テーマカスタマイズ、コメントシステムの詳細な設定も提供します。
 cover: /cover/2c614caca4dd46a2.avif
 date: 2026-06-30 12:58:33
+layout: blog
+permalink: install
 ---
 
 <div align="center">
@@ -27,17 +29,24 @@ date: 2026-06-30 12:58:33
 - 🌙 ダーク/ライトテーマの自動切り替え
 - 🏷️ タグとカテゴリのサポート
 - 📊 記事統計と著者情報の表示
+- 🗂️ 単一のコンテンツコレクション：frontmatter の `layout` で blog / doc / post / page を決定
+- 🔗 パーマリンク + `translationKey` により、`/xxe3df` と `/en/3d84G3` を相互にマッピング
 
 ## 📂 プロジェクト構造
 
 ```text
 /
 ├── src/
-│   ├── components/     # コンポーネントファイル
-│   ├── content/        # コンテンツ設定
-│   ├── layouts/        # レイアウトテンプレート
+│   ├── components/     # コンポーネント
+│   ├── content/        # Markdown コンテンツ
+│   ├── layouts/        # レイアウト（blog / doc / post / page）
+│   ├── lib/            # i18n・コンテンツ解析・パーマリンク
 │   ├── pages/          # ページルート
-│   └── styles/         # スタイルファイル
+│   ├── search/         # 検索実装（ローカル / Algolia）
+│   ├── styles/         # スタイル
+│   ├── types/          # 型宣言
+│   └── index.ts        # 単一の公開エントリ
+├── scripts/            # ビルドスクリプト（検索インデックス・frontmatter）
 ├── public/             # 静的リソース
 └── dist/               # ビルド出力
 ```
@@ -134,33 +143,30 @@ npm install astro-theme-starread
 yarn add astro-theme-starread
 ```
 
-2. **node_modulesから直接コンポーネントをインポートして使用**：
+2. **node_modules から直接コンポーネントをインポートして使用**：
 
 ```astro
 ---
-// node_modulesのテーマから直接コンポーネントをインポート
-import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
+// node_modules のテーマから直接コンポーネントをインポート
+import { NavBar, ArticleInfo, AuthorWidget, TagCloud } from 'astro-theme-starread';
 ---
 
 <html>
   <head>
-    <title>私のAstroブログ</title>
+    <title>私の Astro ブログ</title>
     <!-- テーマスタイルを使用する必要がある場合 -->
     <link rel="stylesheet" href="node_modules/astro-theme-starread/src/styles/global.css" />
   </head>
   <body>
-    <!-- node_modulesのNavBarコンポーネントを使用 -->
+    <!-- node_modules の NavBar コンポーネントを使用 -->
     <NavBar />
     
-    <!-- node_modulesのThemeToggleコンポーネントを使用 -->
-    <ThemeToggle />
-    
     <article>
-      <!-- 属性付きのArticleInfoコンポーネントを使用 -->
+      <!-- 属性付きの ArticleInfo コンポーネントを使用 -->
       <ArticleInfo 
         title="私の記事"
         date="2024-01-01"
-        author="著者名"
+        tags={['技術']}
       />
       <p>記事の内容...</p>
     </article>
@@ -168,36 +174,61 @@ import { NavBar, ThemeToggle, ArticleInfo, AuthorWidget, TagCloud } from 'astro-
     <aside>
       <!-- サイドバーコンポーネントを使用 -->
       <AuthorWidget />
-      <TagCloud />
+      <TagCloud tagCounts={{ 技術: 3 }} />
     </aside>
   </body>
 </html>
 ```
 
-3. **node_modulesから直接レイアウトを使用**：
+3. **node_modules から直接レイアウトを使用**：
 
 ```astro
 ---
-// node_modulesのテーマから直接レイアウトをインポート
-import { article as ArticleLayout } from 'astro-theme-starread';
+// node_modules のテーマから直接レイアウトをインポート
+import { Article } from 'astro-theme-starread';
 
-// node_modulesのレイアウトを適用
-export const layout = ArticleLayout;
-
-// あなたのコンテンツ
-export const content = {
-  title: "私のブログ記事",
-  date: "2024-01-01",
-  author: "著者名",
-  tags: ["技術", "ブログ"]
+// コンポーネントとして利用し、解析済みのエントリを渡します
+const entry = {
+  id: 'hello',
+  lang: 'zh',
+  layout: 'blog',
+  permalink: 'hello',
+  url: '/hello',
+  title: '私のブログ記事',
+  cover: '/defaultCover.jpg',
+  categories: ['技術'],
+  tags: ['技術'],
+  words: 0,
 };
 ---
 
-<!-- このコンテンツはnode_modulesのレイアウトでレンダリングされます -->
-<main>
-  <p>これは私のブログ記事の内容です。テーマの記事レイアウトでレンダリングされます。</p>
-</main>
+<Article item={entry}>
+  <p>これは私のブログ記事の内容です。</p>
+</Article>
 ```
+
+## 🗂️ コンテンツとレイアウト
+
+すべての Markdown は `src/content` に置かれ、単一の `content` コレクションに属します。**レイアウトは frontmatter で決まります**：
+
+```md
+---
+title: クイックスタート
+layout: blog              # blog | doc | post | page
+permalink: xxe3df         # パーマリンク（省略時は自動生成）
+translationKey: getting-started   # 言語間リンク用キー（省略時は言語を除いたパス）
+---
+```
+
+| `layout` | レイアウト | 左サイドバー |
+| :-- | :-- | :-- |
+| `blog` | 単一記事 | なし |
+| `doc` | ドキュメントコレクション | ファイル構造から自動生成 |
+| `post` | 記事コレクション | frontmatter の `sidebar` で指定 |
+| `page` | 空白ページ | なし（完全カスタム） |
+
+- レイアウト名は変更できます：`collections.layouts` で `blog` を `article` に変え、`layout: article` と書きます。
+- すべての記事はパーマリンクで配信されます：既定言語は `/xxe3df`、英語は `/en/3d84G3`。ファイル名は中国語でも構いません。
 
 ## 🧞 コマンド
 
@@ -207,7 +238,6 @@ export const content = {
 | `pnpm dev`               | ローカル開発サーバーを起動 `localhost:4321` |
 | `pnpm preview`           | ビルド結果をローカルでプレビュー |
 | `pnpm algolia`           | Algolia検索にデータをプッシュ |
-| `pnpm release`           | バージョン管理（バージョン番号の更新、コミットの生成など） |
 
 ## 🔍 検索
 
@@ -221,7 +251,7 @@ export const content = {
 ## 🔧 Twikooコメント
 
 >[!tip]
->twikooを有効にする場合は、`src/compponents/Comment.astro`の13行目の`envId`をあなたの[twikoo環境アドレス](https://twikoo.js.org/backend.html)に変更してください。
+>twikooを有効にする場合は、`src/components/Comment.astro` の `envId` をあなたの[twikoo環境アドレス](https://twikoo.js.org/backend.html)に変更してください。
 
 ```js
 <script>

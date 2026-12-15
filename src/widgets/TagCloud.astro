@@ -1,11 +1,11 @@
 ---
 import { Tag } from "@lucide/astro";
-import { getLangFromUrl, useTranslations } from '@theme/utils';
+import { getLangFromUrl, useTranslations } from '@theme/lib/i18n';
 import type { TagCloudProps } from '@theme/scripts/type/components';
 
 interface Props extends TagCloudProps {}
 
-const { tagCounts } = Astro.props;
+const { tagCounts = {} } = Astro.props;
 
 const currentLang = getLangFromUrl(Astro.url.pathname);
 const t = useTranslations(currentLang);
