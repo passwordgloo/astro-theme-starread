@@ -42,7 +42,8 @@ const categorySections = themeConfig.widget.categories.map((category) => ({
   ),
 }));
 
-const carouselItems = localEntries.slice(0, 5);
+// 轮播由 Carousel 自行按 frontmatter 的 swiper 过滤与排序
+const carouselItems = localEntries;
 ---
 
 <Base title={Astro.props.title}>

@@ -5,6 +5,7 @@ cover: /cover/2171616932c20231.avif
 date: 2026-06-30 12:58:33
 layout: blog
 permalink: configure
+swiper: 2
 ---
 
 # 自定义配置

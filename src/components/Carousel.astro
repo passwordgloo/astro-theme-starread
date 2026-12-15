@@ -1,9 +1,17 @@
 ---
+/**
+ * 首页轮播
+ *
+ * 是否进入轮播由文章 frontmatter 的 `swiper` 决定：
+ * - 只有写了 `swiper`（数字）的文章才会出现在轮播里
+ * - 数字越大排序越靠后，数字相同时按发布时间倒序
+ * - 没有任何文章配置时，展示提示文案
+ */
 import { themeConfig } from '@theme/config';
 import { getLangFromUrl, useTranslations } from '@theme/lib/i18n';
 import PostCard from '@theme/components/PostCard.astro';
 import type { ResolvedEntry } from '@theme/lib/content';
-import { LayoutGrid, ChevronLeft, ChevronRight } from "@lucide/astro";
+import { LayoutGrid, ChevronLeft, ChevronRight } from '@lucide/astro';
 
 interface Props {
   items?: ResolvedEntry[];
@@ -14,15 +22,33 @@ const t = useTranslations(currentLang);
 
 const { items = [] } = Astro.props;
 const { layout = 'vertical' } = themeConfig.widget.carousel;
-const processedArticles = items;
+
+/** 仅保留配置了 swiper 的文章，按 swiper 升序（越大越靠后） */
+const swiperItems = items
+  .filter((item) => typeof item.swiper === 'number' && Number.isFinite(item.swiper))
+  .sort(
+    (a, b) =>
+      (a.swiper as number) - (b.swiper as number) ||
+      (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0)
+  );
+
+const emptyHints: Record<string, string> = {
+  zh: '暂无轮播内容，请在文章 frontmatter 中设置 swiper 数值（数字越大越靠后）',
+  en: 'No carousel items. Set a `swiper` number in the frontmatter of your articles (larger numbers come later)',
+  ja: 'カルーセルに表示する記事がありません。記事の frontmatter に `swiper` の数値を指定してください（数値が大きいほど後ろになります）',
+  ko: '캐러셀 항목이 없습니다. 글의 frontmatter 에 `swiper` 숫자를 지정하세요 (숫자가 클수록 뒤에 표시됩니다)',
+  ru: 'Нет элементов для карусели. Укажите число `swiper` во frontmatter статьи (чем больше число, тем дальше элемент)',
+};
+
+const emptyHint = emptyHints[currentLang] ?? emptyHints.zh;
 ---
 
 <div class="relative bg-white/70 backdrop-blur-xl border border-gray-200/50 shadow-[0_1px_0_0_rgba(255,255,255,0.6)_inset,0_8px_30px_rgba(0,0,0,0.06)] dark:bg-gray-900/70 dark:backdrop-blur-xl dark:border-gray-700/50 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.08)_inset,0_8px_30px_rgba(0,0,0,0.35)] rounded-lg shadow-sm overflow-hidden">
   <div class="px-4 py-3 border-b border-gray-200 dark:border-white/10 flex justify-between items-center">
     <div class="flex items-center space-x-2">
-          <LayoutGrid class="w-5 h-5 text-primary dark:text-secondary" />
-          <h2 class="font-bold text-lg text-gray-900 dark:text-white">{t.widget.carousel.title}</h2>
-        </div>
+      <LayoutGrid class="w-5 h-5 text-primary dark:text-secondary" />
+      <h2 class="font-bold text-lg text-gray-900 dark:text-white">{t.widget.carousel.title}</h2>
+    </div>
     <div class="flex space-x-2">
       <button id="prev-btn" class="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-white/15" aria-label="上一张">
         <ChevronLeft class="h-5 w-5 text-gray-500" />
@@ -34,198 +60,195 @@ const processedArticles = items;
   </div>
 
   <div class="p-4 overflow-hidden" id="carousel-container">
-    <div id="carousel-track" class="flex transition-transform duration-700 ease-in-out space-x-4" data-total-slides={processedArticles.length}>
-      {processedArticles.length > 0 ? (
-        // 根据文章数量决定是否使用无缝轮播
-        processedArticles.length > 1 ? (
-          // 无缝轮播：在开头添加最后一个项目，在结尾添加第一个项目
-          [...processedArticles.slice(-1), ...processedArticles, ...processedArticles.slice(0, 1)].map((article, index) => (
-            <div class="min-w-[200px]">
-              {layout === 'horizontal' ? (
-                <PostCard item={article} layout="horizontal" />
-              ) : (
-                <PostCard item={article} layout="vertical" />
-              )}
-            </div>
-          ))
-        ) : (
-          // 只有一篇文章时，不使用无缝轮播，直接显示
-          processedArticles.map((article) => (
-            <div class="min-w-[200px]">
-              {layout === 'horizontal' ? (
-                <PostCard item={article} layout="horizontal" />
-              ) : (
-                <PostCard item={article} layout="vertical" />
-              )}
-            </div>
-          ))
-        )
+    <div
+      id="carousel-track"
+      class="flex transition-transform duration-700 ease-in-out space-x-4"
+      data-total-slides={swiperItems.length}
+    >
+      {swiperItems.length === 0 ? (
+        <div class="flex-1 text-center py-12 text-gray-500 px-4 leading-relaxed">{emptyHint}</div>
+      ) : swiperItems.length > 1 ? (
+        // 无缝循环：末尾克隆第一张，开头克隆最后一张
+        [...swiperItems.slice(-1), ...swiperItems, ...swiperItems.slice(0, 1)].map((article) => (
+          <div class="min-w-[200px] flex-shrink-0">
+            <PostCard item={article} layout={layout} />
+          </div>
+        ))
       ) : (
-        <div class="flex-1 text-center py-12 text-gray-500">
-          {currentLang === 'zh' ? '暂无文章数据' : currentLang === 'en' ? 'No articles' : currentLang === 'ja' ? '記事がありません' : currentLang === 'ko' ? '기사가 없습니다' : 'Нет статей'}
+        // 只有一张时不循环，直接展示
+        <div class="min-w-[200px] flex-shrink-0">
+          <PostCard item={swiperItems[0]} layout={layout} />
         </div>
       )}
     </div>
   </div>
 
-  <div class="flex justify-center py-2 space-x-2">
-    {processedArticles.map((_, index) => (
-      <button 
-        key={index} 
-        class:list={[
-          'w-2.5 h-2.5 rounded-full transition-all duration-300',
-          index === 0 ? 'bg-primary dark:bg-secondary w-8' : 'bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-500'
-        ]} 
-        aria-label={`切换到第 ${index + 1} 张幻灯片`} 
-        data-index={index}
-      ></button>
-    ))}
-  </div>
+  {swiperItems.length > 1 && (
+    <div class="flex justify-center py-2 space-x-2">
+      {swiperItems.map((item, index) => (
+        <button
+          key={item.id}
+          class:list={[
+            'w-2.5 h-2.5 rounded-full transition-all duration-300',
+            index === 0 ? 'bg-primary dark:bg-secondary w-8' : 'bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-500',
+          ]}
+          aria-label={`切换到第 ${index + 1} 张幻灯片`}
+          data-index={index}
+        ></button>
+      ))}
+    </div>
+  )}
 </div>
 
-<script client:idle>
-    (() => {
-      const track = document.getElementById('carousel-track');
-      const slides = document.querySelectorAll('#carousel-track > a');
-      const indicators = document.querySelectorAll('[data-index]');
-      const prevBtn = document.getElementById('prev-btn');
-      const nextBtn = document.getElementById('next-btn');
-      
-      if (!track || !prevBtn || !nextBtn) return;
-      
-      const totalSlides = parseInt(track.dataset.totalSlides);
-      const isSingleSlide = totalSlides === 1;
-      let slideWidth;
-      let currentIndex = 1;
-      let timer;
-      const autoplayInterval = 4000;
-      let isTransitioning = false;
+<script>
+  (() => {
+    const track = document.getElementById('carousel-track');
+    const container = document.getElementById('carousel-container');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const indicators = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-index]'));
 
-      function initCarousel() {
-        if (slides.length === 0) return;
-        
-        slideWidth = slides[0].offsetWidth + 16;
+    if (!track || !prevBtn || !nextBtn) return;
 
-        if (isSingleSlide) {
-          currentIndex = 0;
-          track.style.transform = 'translateX(0)';
-          prevBtn.disabled = true;
-          nextBtn.disabled = true;
-          prevBtn.classList.add('opacity-50', 'cursor-not-allowed');
-          nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
-          return;
-        }
+    const total = Number(track.dataset.totalSlides || 0);
+    const slides = Array.from(track.children) as HTMLElement[];
 
-        track.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
+    if (total === 0 || slides.length === 0) return;
+
+    // 单张无法循环：禁用按钮
+    if (total === 1) {
+      for (const btn of [prevBtn, nextBtn]) {
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
       }
+      return;
+    }
 
-      function startAutoplay() {
-        if (isSingleSlide) return;
-        timer = setInterval(moveToNext, autoplayInterval);
-      }
+    const INTERVAL = 4000;
+    const DURATION = 700;
 
-      function stopAutoplay() {
-        clearInterval(timer);
-      }
+    // 首尾各有一个克隆：position 0 是末尾克隆，1..total 为真实内容，total+1 是开头克隆
+    let position = 1;
+    let step = 0;
+    let animating = false;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    let settleTimer: ReturnType<typeof setTimeout> | null = null;
 
-      function updateIndicators() {
-        const activeIndex = (currentIndex - 1 + totalSlides) % totalSlides;
-        indicators.forEach((indicator, index) => {
-          if (index === activeIndex) {
-            indicator.classList.add('bg-primary', 'dark:bg-secondary', 'w-8');
-            indicator.classList.remove('bg-gray-300', 'dark:bg-gray-600');
-          } else {
-            indicator.classList.remove('bg-primary', 'dark:bg-secondary', 'w-8');
-            indicator.classList.add('bg-gray-300', 'dark:bg-gray-600', 'hover:bg-gray-400', 'dark:hover:bg-gray-500');
-          }
-        });
-      }
+    const measure = () => {
+      const slide = slides[1];
+      if (!slide) return;
+      const gap = Number.parseFloat(getComputedStyle(slide).marginLeft) || 0;
+      step = slide.offsetWidth + gap;
+    };
 
-      function updateCarousel() {
-        if (isTransitioning || isSingleSlide) return;
-        
-        isTransitioning = true;
-        track.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
-        
-        setTimeout(() => {
-          isTransitioning = false;
-        }, 700);
+    const transform = (animate: boolean) => {
+      track.style.transition = animate ? `transform ${DURATION}ms ease-in-out` : 'none';
+      track.style.transform = `translateX(-${position * step}px)`;
+    };
 
-        updateIndicators();
-      }
+    const realIndex = () => ((position - 1) % total + total) % total;
 
-      function resetCarouselPosition() {
-        if (currentIndex >= slides.length - 1) {
-          currentIndex = 1;
-          track.style.transition = 'none';
-          track.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
-          setTimeout(() => {
-            track.style.transition = 'transform duration-700 ease-in-out';
-          }, 50);
-        } else if (currentIndex <= 0) {
-          currentIndex = slides.length - 2;
-          track.style.transition = 'none';
-          track.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
-          setTimeout(() => {
-            track.style.transition = 'transform duration-700 ease-in-out';
-          }, 50);
-        }
-      }
-
-      function moveToNext() {
-        if (isTransitioning || isSingleSlide) return;
-        
-        currentIndex++;
-        updateCarousel();
-        setTimeout(resetCarouselPosition, 700);
-      }
-
-      function moveToPrev() {
-        if (isTransitioning || isSingleSlide) return;
-        
-        currentIndex--;
-        updateCarousel();
-        setTimeout(resetCarouselPosition, 700);
-      }
-
-      prevBtn.addEventListener('click', () => {
-        moveToPrev();
-        stopAutoplay();
-        startAutoplay();
+    const paintIndicators = () => {
+      const active = realIndex();
+      indicators.forEach((dot, index) => {
+        const on = index === active;
+        dot.classList.toggle('bg-primary', on);
+        dot.classList.toggle('dark:bg-secondary', on);
+        dot.classList.toggle('w-8', on);
+        dot.classList.toggle('bg-gray-300', !on);
+        dot.classList.toggle('dark:bg-gray-600', !on);
       });
+    };
 
-      nextBtn.addEventListener('click', () => {
-        moveToNext();
-        stopAutoplay();
-        startAutoplay();
-      });
-
-      indicators.forEach((indicator) => {
-        indicator.addEventListener('click', () => {
-          if (isSingleSlide) return;
-          
-          const targetIndex = parseInt(indicator.dataset.index);
-          currentIndex = targetIndex + 1;
-          updateCarousel();
-          stopAutoplay();
-          startAutoplay();
-        });
-      });
-
-      const container = document.getElementById('carousel-container');
-      if (container) {
-        container.addEventListener('mouseenter', stopAutoplay);
-        container.addEventListener('mouseleave', startAutoplay);
+    /** 落到克隆位置后无动画地跳回真实位置，实现无限循环 */
+    const normalize = () => {
+      animating = false;
+      const wrapped = ((position - 1) % total + total) % total + 1;
+      if (wrapped !== position) {
+        position = wrapped;
+        transform(false);
       }
+    };
 
-      window.addEventListener('resize', () => {
-        initCarousel();
+    const settle = () => {
+      if (settleTimer) clearTimeout(settleTimer);
+      settleTimer = setTimeout(normalize, DURATION + 80);
+    };
+
+    const move = (delta: number) => {
+      if (animating || step === 0) return;
+      animating = true;
+      position += delta;
+      transform(true);
+      paintIndicators();
+      settle();
+    };
+
+    const stop = () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+    };
+
+    const start = () => {
+      if (total <= 1) return;
+      stop();
+      timer = setInterval(() => move(1), INTERVAL);
+    };
+
+    track.addEventListener('transitionend', (event) => {
+      if ((event as TransitionEvent).propertyName !== 'transform') return;
+      if (settleTimer) clearTimeout(settleTimer);
+      normalize();
+    });
+
+    prevBtn.addEventListener('click', () => {
+      move(-1);
+      start();
+    });
+
+    nextBtn.addEventListener('click', () => {
+      move(1);
+      start();
+    });
+
+    indicators.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        if (animating || step === 0) return;
+        const target = Number(dot.dataset.index) || 0;
+        position = target + 1;
+        animating = true;
+        transform(true);
+        paintIndicators();
+        settle();
+        start();
       });
+    });
 
-      initCarousel();
-      startAutoplay();
-    })();
-  </script>
+    if (container) {
+      container.addEventListener('mouseenter', stop);
+      container.addEventListener('mouseleave', start);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+      else start();
+    });
+
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+    window.addEventListener('resize', () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        measure();
+        transform(false);
+      }, 120);
+    });
+
+    measure();
+    transform(false);
+    start();
+  })();
+</script>
+
 <style>
   #carousel-container::-webkit-scrollbar {
     display: none;

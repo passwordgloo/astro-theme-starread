@@ -47,6 +47,8 @@ export interface ResolvedEntry {
   categories: string[];
   tags: string[];
   order?: number;
+  /** 轮播排序权重：只有写了 swiper 的文章才进入首页轮播 */
+  swiper?: number;
   sidebar?: SidebarItem[];
   body: string;
   wordCount: number;
@@ -122,6 +124,7 @@ export function resolveEntry(entry: ContentEntry): ResolvedEntry {
     categories: normalizeList(data.categories),
     tags: normalizeList(data.tags),
     order: typeof data.order === 'number' ? data.order : undefined,
+    swiper: typeof data.swiper === 'number' ? data.swiper : undefined,
     sidebar: Array.isArray(data.sidebar) ? data.sidebar : undefined,
     body: entry.body ?? '',
     wordCount: countWords(entry.body ?? ''),

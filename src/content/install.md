@@ -6,6 +6,7 @@ cover: /cover/2c614caca4dd46a2.avif
 date: 2026-06-30 12:58:33
 layout: blog
 permalink: install
+swiper: 1
 ---
 
 <div align="center">

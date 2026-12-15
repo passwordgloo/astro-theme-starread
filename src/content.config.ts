@@ -53,6 +53,9 @@ const contentSchema = z.object({
   /** 侧边栏排序权重（数字越小越靠前，优先于标题排序） */
   order: z.coerce.number().optional(),
 
+  /** 轮播排序权重：写了才会出现在首页轮播，数字越大越靠后 */
+  swiper: z.coerce.number().optional(),
+
   /** post 版式：该文章专属的左侧边栏目录 */
   sidebar: z.array(sidebarItem).optional(),
 });

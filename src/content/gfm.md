@@ -6,6 +6,7 @@ description: Markdown语法
 date: 2026-06-30 12:58:33
 layout: blog
 permalink: gfm
+swiper: 3
 ---
 
 Astro 原生支持Markdown基本用法，具体如下：
