@@ -11,78 +11,65 @@ const { articleCount, categoryCount, tagCount } = Astro.props;
 const currentLang = getLangFromUrl(Astro.url.pathname);
 const t = useTranslations(currentLang);
 
+/** 文案集中一处，避免模板里堆叠多层三元表达式 */
+const DICT: Record<string, Record<string, string>> = {
+  zh: { articles: '文章总数', categories: '分类数量', tags: '标签数量', days: '建站天数', views: '总访问量', visitors: '总访客数', articleUnit: '篇', countUnit: '个', dayUnit: '天', loading: '加载中...' },
+  en: { articles: 'Articles', categories: 'Categories', tags: 'Tags', days: 'Days Online', views: 'Total Views', visitors: 'Total Visitors', articleUnit: '', countUnit: '', dayUnit: 'days', loading: 'Loading...' },
+  ja: { articles: '記事数', categories: 'カテゴリ数', tags: 'タグ数', days: '運営日数', views: '総アクセス数', visitors: '総訪問者数', articleUnit: '編', countUnit: '個', dayUnit: '日', loading: '読み込み中...' },
+  ko: { articles: '기사 수', categories: '카테고리 수', tags: '태그 수', days: '운영 일수', views: '총 방문 수', visitors: '총 방문자 수', articleUnit: '', countUnit: '', dayUnit: '일', loading: '로딩 중...' },
+  ru: { articles: 'Статей', categories: 'Категорий', tags: 'Тегов', days: 'Дней онлайн', views: 'Всего просмотров', visitors: 'Всего посетителей', articleUnit: '', countUnit: '', dayUnit: 'дней', loading: 'Загрузка...' },
+};
+const l = DICT[currentLang] ?? DICT.zh;
+
 function getSiteDays() {
   if (!themeConfig.foundedDate) return 0;
-  
+
   const founded = new Date(themeConfig.foundedDate);
   const today = new Date();
   const diffTime = Math.abs(today.getTime() - founded.getTime());
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  return diffDays;
+  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 }
 
 const siteDays = getSiteDays();
 ---
 
-<div class="bg-white/70 backdrop-blur-xl border border-gray-200/50 shadow-[0_1px_0_0_rgba(255,255,255,0.6)_inset,0_8px_30px_rgba(0,0,0,0.06)] dark:bg-gray-900/70 dark:backdrop-blur-xl dark:border-gray-700/50 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.08)_inset,0_8px_30px_rgba(0,0,0,0.35)] rounded-lg shadow-sm p-4">
-  <div class="flex items-center space-x-2 mb-4">
-  <ChartBar class="w-5 h-5 text-primary dark:text-secondary" />
-  <span class="text-gray-900 dark:text-white font-bold text-lg">{t.sidebar.statistic}</span>
-</div>
+<div class="widget">
+  <div class="widget-head">
+    <div class="widget-title">
+      <ChartBar class="widget-icon" />
+      <span>{t.sidebar.statistic}</span>
+    </div>
+  </div>
 
-  <div class="space-y-3 text-sm">
-    <!-- 文章总数 -->
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-2">
-        <FileText class="w-4 h-4 text-gray-500 dark:text-slate-400" />
-        <span class="text-gray-600 dark:text-slate-400">{currentLang === 'zh' ? '文章总数' : currentLang === 'en' ? 'Articles' : currentLang === 'ja' ? '記事数' : currentLang === 'ko' ? '기사 수' : 'Статей'}</span>
-      </div>
-      <span class="font-medium text-primary dark:text-secondary">{articleCount} {currentLang === 'zh' ? '篇' : currentLang === 'ja' ? '編' : ''}</span>
+  <div>
+    <div class="stat-row">
+      <span class="stat-label"><FileText class="w-3.5 h-3.5 text-ink-faint" />{l.articles}</span>
+      <span class="stat-value">{articleCount} {l.articleUnit}</span>
     </div>
 
-    <!-- 分类数量 -->
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-2">
-        <Folder class="w-4 h-4 text-gray-500 dark:text-slate-400" />
-        <span class="text-gray-600 dark:text-slate-400">{currentLang === 'zh' ? '分类数量' : currentLang === 'en' ? 'Categories' : currentLang === 'ja' ? 'カテゴリ数' : currentLang === 'ko' ? '카테고리 수' : 'Категорий'}</span>
-      </div>
-      <span class="font-medium text-primary dark:text-secondary">{categoryCount} {currentLang === 'zh' ? '个' : currentLang === 'ja' ? '個' : ''}</span>
+    <div class="stat-row">
+      <span class="stat-label"><Folder class="w-3.5 h-3.5 text-ink-faint" />{l.categories}</span>
+      <span class="stat-value">{categoryCount} {l.countUnit}</span>
     </div>
 
-    <!-- 标签数量 -->
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-2">
-        <Tag class="w-4 h-4 text-gray-500 dark:text-slate-400" />
-        <span class="text-gray-600 dark:text-slate-400">{currentLang === 'zh' ? '标签数量' : currentLang === 'en' ? 'Tags' : currentLang === 'ja' ? 'タグ数' : currentLang === 'ko' ? '태그 수' : 'Тегов'}</span>
-      </div>
-      <span class="font-medium text-primary dark:text-secondary">{tagCount} {currentLang === 'zh' ? '个' : currentLang === 'ja' ? '個' : ''}</span>
+    <div class="stat-row">
+      <span class="stat-label"><Tag class="w-3.5 h-3.5 text-ink-faint" />{l.tags}</span>
+      <span class="stat-value">{tagCount} {l.countUnit}</span>
     </div>
 
-    <!-- 建站天数 -->
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-2">
-        <CalendarDays class="w-4 h-4 text-gray-500 dark:text-slate-400" />
-        <span class="text-gray-600 dark:text-slate-400">{currentLang === 'zh' ? '建站天数' : currentLang === 'en' ? 'Days Online' : currentLang === 'ja' ? '運営日数' : currentLang === 'ko' ? '운영 일수' : 'Дней онлайн'}</span>
-      </div>
-      <span class="font-medium text-primary dark:text-secondary">{siteDays} {currentLang === 'zh' ? '天' : currentLang === 'ja' ? '日' : 'days'}</span>
+    <div class="stat-row">
+      <span class="stat-label"><CalendarDays class="w-3.5 h-3.5 text-ink-faint" />{l.days}</span>
+      <span class="stat-value">{siteDays} {l.dayUnit}</span>
     </div>
 
-    <!-- 总访问量 -->
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-2">
-        <Eye class="w-4 h-4 text-gray-500 dark:text-slate-400" />
-        <span class="text-gray-600 dark:text-slate-400">{currentLang === 'zh' ? '总访问量' : currentLang === 'en' ? 'Total Views' : currentLang === 'ja' ? '総アクセス数' : currentLang === 'ko' ? '총 방문 수' : 'Всего просмотров'}</span>
-      </div>
-      <span id="busuanzi_site_pv" class="font-medium text-primary dark:text-secondary">{currentLang === 'zh' ? '加载中...' : 'Loading...'}</span>
+    <div class="stat-row">
+      <span class="stat-label"><Eye class="w-3.5 h-3.5 text-ink-faint" />{l.views}</span>
+      <span id="busuanzi_site_pv" class="stat-value">{l.loading}</span>
     </div>
 
-    <!-- 总访客数 -->
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-2">
-        <Users class="w-4 h-4 text-gray-500 dark:text-slate-400" />
-        <span class="text-gray-600 dark:text-slate-400">{currentLang === 'zh' ? '总访客数' : currentLang === 'en' ? 'Total Visitors' : currentLang === 'ja' ? '総訪問者数' : currentLang === 'ko' ? '총 방문자 수' : 'Всего посетителей'}</span>
-      </div>
-      <span id="busuanzi_site_uv" class="font-medium text-primary dark:text-secondary">{currentLang === 'zh' ? '加载中...' : 'Loading...'}</span>
+    <div class="stat-row">
+      <span class="stat-label"><Users class="w-3.5 h-3.5 text-ink-faint" />{l.visitors}</span>
+      <span id="busuanzi_site_uv" class="stat-value">{l.loading}</span>
     </div>
   </div>
 </div>

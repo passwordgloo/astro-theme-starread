@@ -1,0 +1,81 @@
+/**
+ * 设计令牌
+ *
+ * 只在这里定义颜色、圆角、字体与投影尺度，组件里不再写死具体色值。
+ * 品牌色 primary / secondary 保持主题原有取值不变。
+ */
+@theme {
+  /* 品牌色（保留原值） */
+  --color-primary: #4f46e5;
+  --color-primary-light: #6366f1;
+  --color-primary-dark: #4338ca;
+
+  --color-secondary: #f59e0b;
+  --color-secondary-light: #fbbf24;
+  --color-secondary-dark: #d97706;
+
+  --color-accent: #ec4899;
+
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-info: #3b82f6;
+
+  /* 语义色：跟随明暗模式切换，取值见下方 :root / .dark */
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-primary-tint: var(--primary-tint);
+
+  /* 圆角：卡片统一 16px，小控件 10px */
+  --radius-card: 16px;
+  --radius-panel: 12px;
+  --radius-control: 10px;
+
+  /* 字体 */
+  --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* 亮色模式 */
+:root {
+  --page: #f4f5f7;
+  --surface: #ffffff;
+  --surface-muted: #f6f7f9;
+  --line: #e9ebef;
+  --line-strong: #dfe2e8;
+  --ink: #1b1e24;
+  --ink-soft: #5a606c;
+  --ink-faint: #8a909c;
+
+  --primary-tint: rgba(79, 70, 229, 0.08);
+  --primary-tint-strong: rgba(79, 70, 229, 0.14);
+
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-lift: 0 12px 28px -14px rgba(16, 24, 40, 0.28);
+  --shadow-panel: 0 16px 40px -20px rgba(16, 24, 40, 0.32);
+}
+
+/* 暗色模式 */
+.dark {
+  --page: #121317;
+  --surface: #191b20;
+  --surface-muted: #212329;
+  --line: #2a2d35;
+  --line-strong: #343841;
+  --ink: #e7e9ee;
+  --ink-soft: #a2a8b4;
+  --ink-faint: #767d8b;
+
+  --primary-tint: rgba(99, 102, 241, 0.14);
+  --primary-tint-strong: rgba(99, 102, 241, 0.22);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-lift: 0 12px 28px -14px rgba(0, 0, 0, 0.6);
+  --shadow-panel: 0 16px 40px -20px rgba(0, 0, 0, 0.7);
+}

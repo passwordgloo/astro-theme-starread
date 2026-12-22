@@ -3,10 +3,13 @@
  * 文章卡片
  *
  * 直接消费归一化后的内容条目，链接统一使用永久链接。
+ * 卡片形态来自 styles/components.css 的 .post-card / .post-card-h：
+ * - 竖版：封面在上，用于轮播与网格
+ * - 横版：缩略图在左，宽屏列表；窄屏由 CSS 自动切成竖版卡片
  */
 import { Image } from 'astro:assets';
 import { themeConfig } from '@theme/config';
-import { formatDate } from '@theme/lib/format';
+import { formatDate, toDateTimeAttr, RELATIVE_TIME_ENABLED } from '@theme/lib/format';
 import type { ResolvedEntry } from '@theme/lib/content';
 
 interface Props {
@@ -18,64 +21,58 @@ const { item, layout = 'vertical' } = Astro.props;
 const { horizontalHeight } = themeConfig.widget.LatestArticle;
 const category = item.categories[0] || '未分类';
 const date = formatDate(item.date);
+const dateTime = toDateTimeAttr(item.date);
 ---
 
 {layout === 'horizontal' ? (
-  <a href={item.url} class="flex flex-row bg-bg-card rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group">
-    <div class="w-1/3 bg-gray-200 overflow-hidden" style={{ height: horizontalHeight }}>
+  <a href={item.url} class="group post-card-h no-underline" style={{ '--thumb-h': horizontalHeight }}>
+    <div class="thumb shrink-0">
       <Image
         src={item.cover}
         alt={item.title}
-        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-        width={120}
-        height={90}
+        class="w-full h-full object-cover"
+        width={308}
+        height={192}
         loading="lazy"
-        placeholder="blur"
-        blurDataURL="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='90' viewBox='0 0 120 90'%3E%3Crect width='120' height='90' fill='%23f3f4f6'/%3E%3C/svg%3E"
       />
     </div>
 
-    <div class="w-2/3 p-4 flex flex-col justify-between">
-      <div class="mb-2">
-        <span class="inline-block px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded-full transform group-hover:scale-105 transition-transform duration-200">
-          {category}
-        </span>
+    <div class="min-w-0 flex-1 flex flex-col">
+      <div class="post-card-meta !mt-0 !pt-0">
+        <span class="post-card-cat">{category}</span>
+        <span class="opacity-40">·</span>
+        <span class="truncate">{item.author.name}</span>
       </div>
 
-      <h3 class="font-medium line-clamp-2 group-hover:text-primary dark:group-hover:text-secondary transition-colors duration-200">
-        {item.title}
-      </h3>
+      <h3 class="post-card-title mt-1">{item.title}</h3>
 
-      <div class="mt-4 flex items-center text-xs text-gray-500 dark:text-gray-400">
-        <span>{item.author.name}</span>
-        <span class="mx-1">·</span>
-        <span>{date}</span>
+      <div class="post-card-meta">
+        <time datetime={dateTime} data-relative={RELATIVE_TIME_ENABLED ? '' : undefined}>{date}</time>
       </div>
     </div>
   </a>
 ) : (
-  <a href={item.url} class="min-w-[200px] bg-bg-card rounded-lg overflow-hidden shadow-sm flex flex-col group no-underline">
-    <div class="h-40 bg-gray-200 overflow-hidden">
+  <a href={item.url} class="group post-card no-underline">
+    <div class="post-card-cover">
       <Image
         src={item.cover}
         alt={item.title}
-        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-        width={200}
-        height={150}
+        class="w-full h-full object-cover"
+        width={360}
+        height={225}
         loading="lazy"
-        placeholder="blur"
-        blurDataURL="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='150' viewBox='0 0 200 150'%3E%3Crect width='200' height='150' fill='%23f3f4f6'/%3E%3C/svg%3E"
       />
     </div>
-    <div class="p-3 flex-1 flex flex-col">
-      <div class="mb-2">
-        <span class="inline-block px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded-full transform group-hover:scale-105 transition-transform duration-200">{category}</span>
-      </div>
-      <h3 class="font-medium mb-2 line-clamp-2 h-12 group-hover:text-primary dark:group-hover:text-secondary transition-colors duration-200">{item.title}</h3>
-      <div class="mt-auto flex items-center text-xs text-gray-500 dark:text-gray-400">
-        <span>{item.author.name}</span>
-        <span class="mx-1">·</span>
-        <span>{date}</span>
+
+    <div class="post-card-body">
+      <span class="post-card-cat">{category}</span>
+      <h3 class="post-card-title">{item.title}</h3>
+      <div class="post-card-meta">
+        <span class="truncate">{item.author.name}</span>
+        <span class="opacity-40">·</span>
+        <time class="whitespace-nowrap" datetime={dateTime} data-relative={RELATIVE_TIME_ENABLED ? '' : undefined}>
+          {date}
+        </time>
       </div>
     </div>
   </a>

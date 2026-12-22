@@ -4,6 +4,8 @@
  *
  * 链接使用文章永久链接，因此中英文文章都能正确跳转。
  */
+import { ArrowLeft, ArrowRight } from '@lucide/astro';
+
 export interface Props {
   prev?: {
     title: string;
@@ -24,66 +26,30 @@ const { prev = null, next = null } = Astro.props;
 
 {
   (prev || next) && (
-    <nav class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+    <nav class="grid grid-cols-1 md:grid-cols-2 gap-3">
       {prev && (
-        <a
-          href={prev.url}
-          class="group relative overflow-hidden rounded-xl bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 border border-gray-200 dark:border-gray-700"
-        >
-          <div class="absolute inset-0 overflow-hidden">
-            <img
-              src={prev.cover}
-              alt={prev.title}
-              class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-            />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent" />
-          </div>
-
-          <div class="relative p-6 min-h-[120px] flex flex-col justify-end">
-            <div class="flex items-center mb-2">
-              <svg class="w-4 h-4 text-white/80 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-              </svg>
-              <span class="text-xs font-medium text-white/80 uppercase tracking-wider">上一篇</span>
-            </div>
-            <h3 class="text-lg font-bold text-white leading-tight line-clamp-2 group-hover:text-cyan-300 transition-colors duration-300">
-              {prev.title}
-            </h3>
-            <p class="text-sm text-white/70 mt-1">{prev.date}</p>
-          </div>
-
-          <div class="absolute inset-0 bg-cyan-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <a href={prev.url} class="group card card-interactive flex flex-col gap-1.5 p-4">
+          <span class="inline-flex items-center gap-1 text-[11px] text-ink-faint">
+            <ArrowLeft class="w-3 h-3" />
+            上一篇
+          </span>
+          <span class="text-[13.5px] font-medium leading-snug line-clamp-2 text-ink transition-colors group-hover:text-primary">
+            {prev.title}
+          </span>
+          <span class="text-[11px] text-ink-faint tabular-nums">{prev.date}</span>
         </a>
       )}
 
       {next && (
-        <a
-          href={next.url}
-          class="group relative overflow-hidden rounded-xl bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 border border-gray-200 dark:border-gray-700 md:col-start-2"
-        >
-          <div class="absolute inset-0 overflow-hidden">
-            <img
-              src={next.cover}
-              alt={next.title}
-              class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-            />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent" />
-          </div>
-
-          <div class="relative p-6 min-h-[120px] flex flex-col justify-end">
-            <div class="flex items-center justify-end mb-2">
-              <span class="text-xs font-medium text-white/80 uppercase tracking-wider">下一篇</span>
-              <svg class="w-4 h-4 text-white/80 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-              </svg>
-            </div>
-            <h3 class="text-lg font-bold text-white leading-tight line-clamp-2 text-right group-hover:text-cyan-300 transition-colors duration-300">
-              {next.title}
-            </h3>
-            <p class="text-sm text-white/70 mt-1 text-right">{next.date}</p>
-          </div>
-
-          <div class="absolute inset-0 bg-cyan-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <a href={next.url} class="group card card-interactive flex flex-col items-end gap-1.5 p-4 text-right md:col-start-2">
+          <span class="inline-flex items-center gap-1 text-[11px] text-ink-faint">
+            下一篇
+            <ArrowRight class="w-3 h-3" />
+          </span>
+          <span class="text-[13.5px] font-medium leading-snug line-clamp-2 text-ink transition-colors group-hover:text-primary">
+            {next.title}
+          </span>
+          <span class="text-[11px] text-ink-faint tabular-nums">{next.date}</span>
         </a>
       )}
     </nav>

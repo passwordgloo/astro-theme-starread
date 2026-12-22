@@ -6,16 +6,22 @@ const currentLang = getLangFromUrl(Astro.url.pathname);
 const t = useTranslations(currentLang);
 ---
 
-<!-- 头部横幅 -->
-<div class="relative bg-gradient-to-r from-blue-600 to-indigo-700 rounded-lg overflow-hidden shadow-md mb-6">
-    <div class="absolute inset-0 opacity-20 bg-gray-200" id="banner-background" data-background-image={themeConfig.widget.banner.backgroundImage}></div>
-    <div class="relative px-6 py-12 md:px-12 text-center text-white">
-        <h1 class="text-4xl md:text-5xl font-bold mb-4 tracking-tight">{t.widget.banner.title}</h1>
-        <div class="flex flex-wrap justify-center gap-4 mt-6">
+<!-- 头部横幅：深色底图区块，作为首页正文的第一块视觉锚点 -->
+<div class="relative overflow-hidden rounded-[16px] border border-line bg-[#1b1e24]">
+    <div
+      class="absolute inset-0 opacity-[0.16]"
+      id="banner-background"
+      data-background-image={themeConfig.widget.banner.backgroundImage}
+    ></div>
+    <div class="absolute inset-0 bg-gradient-to-r from-[#1b1e24] via-[#1b1e24]/80 to-[#1b1e24]/30"></div>
+
+    <div class="relative px-6 py-9 md:px-10 md:py-11">
+        <h1 class="text-2xl md:text-[30px] font-semibold tracking-tight leading-tight text-white">{t.widget.banner.title}</h1>
+        <div class="flex flex-wrap gap-2 mt-5">
             {t.widget.banner.tags.map((tag: string) => (
-                <div class="bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full text-sm">
-                    <span class="font-medium">{tag}</span>
-                </div>
+                <span class="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[12px] text-white/75">
+                    {tag}
+                </span>
             ))}
         </div>
     </div>
@@ -33,7 +39,7 @@ const t = useTranslations(currentLang);
                 observer.disconnect();
             }
         }, { threshold: 0.1 });
-        
+
         observer.observe(bannerBackground);
     }
 </script>

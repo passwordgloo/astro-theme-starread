@@ -27,6 +27,15 @@ function getLangHref(code: string): string {
   return switchLangPath(currentUrl, code);
 }
 
+/** 当前地址是否命中该导航链接（首页只做精确匹配） */
+function isActiveHref(href?: string): boolean {
+  if (!href || href === '#') return false;
+  const target = href.replace(/\/+$/, '') || '/';
+  const path = currentUrl.replace(/\/+$/, '') || '/';
+  if (target === '/') return path === '/';
+  return path === target || path.startsWith(`${target}/`);
+}
+
 
 
 const iconMap: Record<string, any> = {
@@ -48,61 +57,64 @@ function getIcon(iconName: string | undefined) {
 const languages = getAvailableLanguages();
 ---
 
-<!-- transparent=false 时（文章/分类/标签等无 hero 页面）始终使用首页滚动后的
-     导航栏背景色，避免纯透明背景；无边框，仅滚动后加阴影 -->
-<header id="navbar" class={`${transparent ? 'bg-transparent backdrop-blur-0' : 'bg-white/85 backdrop-blur-xl dark:bg-slate-900/85'} shadow-none sticky top-0 z-50 transition-all duration-300 navbar-scrolled:bg-white/85 navbar-scrolled:backdrop-blur-xl navbar-scrolled:shadow-md dark:navbar-scrolled:bg-slate-900/85`} client:load>
-  <div class="container mx-auto px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center space-x-2 nav-content">
-      <div id="logo-container">
-        <a href="/" class="block">
-          {themeConfig.logo.image ? (
-            <img 
-              src={themeConfig.logo.image} 
-              alt={themeConfig.logo.alt} 
-              class="h-8 w-auto logo-image" 
-              data-light-src={themeConfig.logo.image} 
-              data-dark-src={themeConfig.logo.darkImage} 
-            /> 
-          ) : (
-            <span class="font-bold text-xl nav-logo-text">{themeConfig.logo.text}</span>
-          )}
-        </a>
-      </div>
-    </div>
-    <div class="article-title hidden group-[.show-title]:block text-lg font-medium overflow-hidden whitespace-nowrap text-ellipsis w-full md:w-auto text-center md:text-left">
-      { title || t.site.title }
+<!-- transparent=true 时导航栏压在 Hero / 封面图之上，文字使用白色并加一层顶部渐变遮罩；
+     滚动后由 JS 添加 .navbar-scrolled 切回实底深色文字。 -->
+<header id="navbar" class:list={['group', transparent ? 'navbar-transparent' : 'navbar-solid']} client:load>
+  <div class="relative mx-auto w-full max-w-[1180px] px-4 md:px-6 h-16 flex items-center gap-2 md:gap-3">
+    <div id="logo-container" class="shrink-0">
+      <a href={getLocaleKey(currentLang)} class="block">
+        {themeConfig.logo.image ? (
+          <img 
+            src={themeConfig.logo.image} 
+            alt={themeConfig.logo.alt} 
+            class="h-8 w-auto logo-image" 
+            data-light-src={themeConfig.logo.image} 
+            data-dark-src={themeConfig.logo.darkImage} 
+          /> 
+        ) : (
+          <span class="font-bold text-xl nav-logo-text">{themeConfig.logo.text}</span>
+        )}
+      </a>
     </div>
 
-    <nav class="hidden md:flex items-center space-x-6 group-[.show-title]:hidden">
+    <!-- 移动端标题：绝对定位居中，不参与 flex 布局，避免把导航挤到中间 -->
+    {title && (
+      <div class="article-title md:hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 max-w-[52%] truncate text-[13px] font-medium">
+        {title}
+      </div>
+    )}
+
+    <nav class="hidden md:flex items-center gap-0.5 min-w-0">
       {flattenNavbarToNested(t.navbar).map((item, index) => {
         const ItemIcon = getIcon(item.icon);
+        const active = isActiveHref(item.href);
         return (
           <div class="relative group" key={`nav-${index}-${item.name || item.text}`}>
             {item.href ? (
-              <a href={item.href} class="nav-link transition-colors flex items-center space-x-2.5 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md" data-astro-prefetch="viewport">
-                {ItemIcon && <ItemIcon class="w-5 h-5 flex-shrink-0" />}
+              <a href={item.href} class:list={['nav-link-item', active && 'is-active']} data-astro-prefetch="viewport">
+                {ItemIcon && <ItemIcon class="w-4 h-4 flex-shrink-0 opacity-70" />}
                 <span>{item.text || item.name}</span>
               </a>
             ) : (
-              <button class="nav-link transition-colors flex items-center space-x-2.5 p-2 group-hover:bg-gray-100 dark:group-hover:bg-gray-800 rounded-md">
-                {ItemIcon && <ItemIcon class="w-5 h-5 flex-shrink-0" />}
+              <button class="nav-link-item">
+                {ItemIcon && <ItemIcon class="w-4 h-4 flex-shrink-0 opacity-70" />}
                 <span>{item.name || item.text}</span>
-                <ChevronDown class="w-5 h-5 ml-1" />
+                <ChevronDown class="w-3.5 h-3.5 ml-0.5 opacity-60" />
               </button>
             )}
 
             {item.items && item.items.length > 0 && (
-              <div class="absolute right-0 mt-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-lg rounded-lg z-10 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200 origin-top-right whitespace-nowrap">
+              <div class="dropdown-panel">
                 {item.items.map((subItem, subIndex) => {
                   const SubItemIcon = getIcon(subItem.icon);
                   return (
                     <a
                       href={subItem.link || subItem.href || '#'}
-                      class="block px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center whitespace-nowrap"
+                      class="dropdown-item"
                       key={`nav-${index}-${subIndex}`}
                       data-astro-prefetch="viewport"
                     >
-                      {SubItemIcon && <SubItemIcon class="w-5 h-5 mr-2 flex-shrink-0" />}
+                      {SubItemIcon && <SubItemIcon class="w-4 h-4 flex-shrink-0 opacity-70" />}
                       {subItem.text || subItem.name}
                     </a>
                   );
@@ -113,30 +125,33 @@ const languages = getAvailableLanguages();
         );
       })}
     </nav>
-    <div class="flex items-center space-x-4">
-      <div class="relative group" id="lang-switcher">
-        <button class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center space-x-1" aria-label="切换语言">
-          <Languages class="w-5 h-5" />
-          <ChevronDown class="w-4 h-4" />
-        </button>
-        <div class="absolute right-0 mt-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-lg rounded-lg z-10 invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200 origin-top-right whitespace-nowrap">
-          {languages.map(lang => {
-            const targetUrl = getLangHref(lang.code);
-            const isActive = lang.code === currentLang;
-            return (
-              <a
-                key={lang.code}
-                href={targetUrl}
-                class={`flex items-center space-x-2 px-4 py-2 transition-colors ${isActive ? 'bg-primary/10 text-primary' : 'hover:bg-gray-100 dark:hover:bg-gray-800'} whitespace-nowrap`}
-              >
-                <span class="text-xs font-semibold w-8 text-center">{lang.code.toUpperCase()}</span>
-                <span class="text-sm">{lang.name}</span>
-                {isActive && <span class="ml-auto text-xs">✓</span>}
-              </a>
-            );
-          })}
+
+    <div class="ml-auto flex items-center gap-1 shrink-0">
+      {languages.length > 1 && (
+        <div class="relative group" id="lang-switcher">
+          <button class="icon-btn icon-btn-wide" aria-label={t.selectLanguageName}>
+            <Languages class="w-[18px] h-[18px]" />
+            <span class="text-[11px] font-medium tracking-tight">{currentLang.toUpperCase()}</span>
+            <ChevronDown class="w-3 h-3 opacity-60" />
+          </button>
+          <div class="dropdown-panel">
+            {languages.map(lang => {
+              const targetUrl = getLangHref(lang.code);
+              const isActive = lang.code === currentLang;
+              return (
+                <a
+                  key={lang.code}
+                  href={targetUrl}
+                  class:list={['dropdown-item', isActive && 'is-active']}
+                >
+                  <span class="text-[11px] font-semibold w-7 text-center opacity-70">{lang.code.toUpperCase()}</span>
+                  <span>{lang.name}</span>
+                </a>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
       {themeConfig.randomArticle?.enabled && (
         <button
           id="random-article"
@@ -144,40 +159,40 @@ const languages = getAvailableLanguages();
           data-random-article
           data-languages={SUPPORTED_LANGS.join(',')}
           data-default-lang={DEFAULT_LANG}
-          class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          data-weight={themeConfig.randomArticle?.weightByRecency === false ? '0' : '1'}
+          class="icon-btn"
           aria-label={t.randomArticle}
           title={t.randomArticle}
         >
-          <Shuffle class="w-5 h-5" />
+          <Shuffle class="w-[18px] h-[18px]" />
         </button>
       )}
       <Search />
-      <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" aria-label="切换主题">
-        <Sun class="w-5 h-5 theme-icon-sun" />
-        <Moon class="w-5 h-5 theme-icon-moon hidden" />
+      <button id="theme-toggle" class="icon-btn" aria-label="切换主题">
+        <Sun class="w-[18px] h-[18px] theme-icon-sun" />
+        <Moon class="w-[18px] h-[18px] theme-icon-moon hidden" />
       </button>
-      <a href={themeConfig.loginUrl || '/config'} class="hidden md:block rounded-lg bg-primary text-white hover:bg-primary-dark active:bg-primary-dark
-                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 px-4 py-2 rounded-md transition-colors">配置</a>
-      <button id="mobile-menu-toggle" class="md:hidden p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-        <Menu class="h-5 w-5 nav-menu-icon" />
+      <a href={themeConfig.loginUrl || '/config'} class="hidden md:inline-flex btn-primary ml-1 shrink-0 whitespace-nowrap">配置</a>
+      <button id="mobile-menu-toggle" class="icon-btn md:hidden">
+        <Menu class="w-[18px] h-[18px] nav-menu-icon" />
       </button>
     </div>
   </div>
 </header>
 
 <div id="mobile-sidebar" class="fixed inset-0 z-50 hidden md:hidden">
-  <div class="fixed inset-0 bg-black/10 backdrop-blur-sm" id="mobile-sidebar-overlay"></div>
-  <div class="fixed right-0 top-0 h-full w-64 bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-700 shadow-xl transform translate-x-full transition-transform duration-300 ease-in-out" id="mobile-sidebar-content">
-    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
-      <div class="flex items-center justify-between">
-        <h3 class="font-semibold text-lg">菜单</h3>
-        <button id="mobile-sidebar-close" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800">
-          <X class="h-5 w-5" />
+  <div class="fixed inset-0 bg-black/30 opacity-0 transition-opacity duration-300" id="mobile-sidebar-overlay"></div>
+  <div class="fixed right-0 top-0 h-full w-[17rem] flex flex-col overflow-y-auto bg-surface border-l border-line transform translate-x-full transition-transform duration-300 ease-in-out" id="mobile-sidebar-content">
+    <div class="px-4 h-16 flex items-center justify-between border-b border-line shrink-0">
+      <div class="flex items-center justify-between w-full">
+        <h3 class="font-semibold text-[15px]">菜单</h3>
+        <button id="mobile-sidebar-close" class="icon-btn">
+          <X class="h-[18px] w-[18px]" />
         </button>
       </div>
     </div>
-    <nav class="p-4 space-y-2">
-      <div class="p-3">
+    <nav class="p-3 space-y-1">
+      <div class="pb-2">
         <Search triggerOnly />
       </div>
       {flattenNavbarToNested(t.navbar).map((item, index) => {
@@ -185,22 +200,26 @@ const languages = getAvailableLanguages();
         return (
           <div key={`mobile-nav-${index}`}>
             {item.href ? (
-              <a href={item.href} class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" data-astro-prefetch>
-                {MobileIcon && <MobileIcon class="h-5 w-5" />}
+              <a
+                href={item.href}
+                class:list={['nav-link-item w-full', isActiveHref(item.href) && 'is-active']}
+                data-astro-prefetch
+              >
+                {MobileIcon && <MobileIcon class="h-4 w-4 opacity-70" />}
                 <span>{item.name || item.text}</span>
               </a>
             ) : (
-              <div class="p-3">
-                <div class="flex items-center space-x-3 mb-2">
-                  {MobileIcon && <MobileIcon class="h-5 w-5" />}
-                  <span class="font-medium">{item.name || item.text}</span>
+              <div class="pt-3 pb-1 px-3">
+                <div class="flex items-center gap-2.5 mb-1.5 text-[13px] font-medium text-ink">
+                  {MobileIcon && <MobileIcon class="h-4 w-4 opacity-60" />}
+                  <span>{item.name || item.text}</span>
                 </div>
                 {item.items && item.items.map((subItem, subIndex) => {
                   return (
-                    <a 
-                      key={`mobile-nav-${index}-${subIndex}`} 
-                      href={subItem.link || subItem.href || '#'} 
-                      class="block py-1 text-sm text-gray-500 dark:text-gray-400 hover:text-primary" 
+                    <a
+                      key={`mobile-nav-${index}-${subIndex}`}
+                      href={subItem.link || subItem.href || '#'}
+                      class="block py-1.5 pl-6 text-[12.5px] text-ink-soft hover:text-primary transition-colors"
                       data-astro-prefetch
                     >
                       {subItem.text || subItem.name}
@@ -258,26 +277,9 @@ const languages = getAvailableLanguages();
       if (!navbar) return;
 
       const currentScrollY = window.scrollY;
-      
-      if (currentScrollY > 0) {
-        navbar.classList.add('navbar-scrolled');
-      } else {
-        navbar.classList.remove('navbar-scrolled');
-      }
 
-      if (currentScrollY > lastScrollY && currentScrollY > 100) {
-        navbar.classList.add('show-title');
-        navbar.classList.remove('hide-nav');
-      } 
-      else if (currentScrollY < lastScrollY) {
-        navbar.classList.remove('show-title');
-        navbar.classList.remove('hide-nav');
-      }
-      
-      if (currentScrollY <= 10) {
-        navbar.classList.remove('show-title');
-        navbar.classList.remove('hide-nav');
-      }
+      // 滚动后从透明态切到实底，避免文字压在图片上看不清
+      navbar.classList.toggle('navbar-scrolled', currentScrollY > 8);
 
       lastScrollY = currentScrollY;
       ticking = false;
@@ -392,7 +394,8 @@ const languages = getAvailableLanguages();
 
     const languages = (trigger.getAttribute('data-languages') || '').split(',').filter(Boolean);
     const defaultLang = trigger.getAttribute('data-default-lang') || 'zh';
+    const weightByRecency = trigger.getAttribute('data-weight') !== '0';
 
-    void openRandomArticle({ languages, defaultLang });
+    void openRandomArticle({ languages, defaultLang, weightByRecency });
   });
 </script>

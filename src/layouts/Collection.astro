@@ -12,7 +12,6 @@ import SidebarNav from '@theme/components/SidebarNav.astro';
 import AuthorWidget from '@theme/widgets/AuthorWidget.astro';
 import Comment from '@theme/components/Comment.astro';
 import { themeConfig } from '@theme/config';
-import { formatDate } from '@theme/lib/format';
 import type { SidebarItem } from '@theme/lib/collection';
 import type { ResolvedEntry } from '@theme/lib/content';
 
@@ -40,7 +39,8 @@ const canonical = new URL(item.url, Astro.site ?? Astro.url);
     <ArticleInfo
       title={item.title}
       cover={item.cover}
-      date={formatDate(item.date)}
+      date={item.date}
+      updated={item.updated}
       tags={item.tags}
       categories={item.categories}
       wordCount={item.wordCount}
@@ -54,7 +54,7 @@ const canonical = new URL(item.url, Astro.site ?? Astro.url);
 
   <slot />
 
-  <div class="mt-6">
+  <div class="mt-5">
     <Comment />
   </div>
 

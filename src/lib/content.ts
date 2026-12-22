@@ -11,6 +11,7 @@
  * 4. 构建期统一缓存解析结果，避免各页面重复读取与重复计算。
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { statSync } from 'node:fs';
 import { themeConfig } from '../../starread.config';
 import { DEFAULT_LANG } from './i18n';
 import { parseEntryPath, titleFromSegments, sortSidebarTree, type SidebarItem } from './collection';
@@ -43,6 +44,8 @@ export interface ResolvedEntry {
   translationKey: string;
   title: string;
   date?: Date;
+  /** 最近修改时间：优先取 frontmatter 的 updated，否则取文件系统 mtime */
+  updated?: Date;
   cover: string;
   categories: string[];
   tags: string[];
@@ -101,6 +104,23 @@ function normalizeList(value: unknown): string[] {
   return [];
 }
 
+/**
+ * 读取源文件的修改时间
+ *
+ * 构建期 Node 可以直接拿到文件属性，因此「修改时间」不需要用户手写；
+ * 想在 frontmatter 里显式指定时用 `updated` 覆盖即可。
+ */
+function entryMtime(entry: ContentEntry): Date | undefined {
+  const filePath = (entry as { filePath?: string }).filePath;
+  if (!filePath) return undefined;
+
+  try {
+    return statSync(filePath).mtime;
+  } catch {
+    return undefined;
+  }
+}
+
 /** 解析单条内容 */
 export function resolveEntry(entry: ContentEntry): ResolvedEntry {
   const { lang, segments } = parseEntryPath(entry.id);
@@ -120,6 +140,7 @@ export function resolveEntry(entry: ContentEntry): ResolvedEntry {
     translationKey: String(data.translationKey || segments.join('/')),
     title: data.title || titleFromSegments(segments),
     date: data.date instanceof Date ? data.date : data.date ? new Date(data.date) : undefined,
+    updated: data.updated instanceof Date ? data.updated : data.updated ? new Date(data.updated) : entryMtime(entry),
     cover: data.cover || themeConfig.defaultCover,
     categories: normalizeList(data.categories),
     tags: normalizeList(data.tags),

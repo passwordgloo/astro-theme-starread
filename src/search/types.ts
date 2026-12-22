@@ -13,6 +13,10 @@ export interface SearchDoc {
   categories?: string[];
   tags?: string[];
   date?: string;
+  /** 最近修改时间（ISO 字符串），随机文章按新旧加权时使用 */
+  updated?: string;
+  /** 阅读量（可选，索引里提供时随机文章会把它计入权重） */
+  views?: number;
   /** 已剥离 Markdown 的正文 */
   content?: string;
 }

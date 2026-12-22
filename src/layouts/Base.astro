@@ -17,7 +17,7 @@ const currentLang = getLangFromUrl(Astro.url.pathname);
 const t = useTranslations(currentLang);
 const htmlLang = getLocale(currentLang).lang || 'zh-CN';
 
-/** doc / post 版式会传入左侧目录栏，此时主区域收窄为三栏 */
+/** doc / post 版式会传入左侧目录栏，此时主区域变为三栏 */
 const hasLeftSidebar = Astro.slots.has('left-sidebar');
 ---
 
@@ -30,45 +30,99 @@ const hasLeftSidebar = Astro.slots.has('left-sidebar');
     <title>{ title || t.site.title }</title>
 
     <!-- 资源预连接和预加载 -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-    <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
 
     <slot name="head"></slot>
   </head>
-  <body class="min-h-screen bg-slate-100 text-gray-900 dark:bg-gray-950 dark:text-neutral-100 transition-colors">
+  <body class="min-h-screen bg-page text-ink">
     <NavBar title={title} transparent={navbarTransparent} alternates={alternates} />
 
     <slot name="hero"></slot>
     <slot name="header"></slot>
 
-    <main class="container mx-auto px-4 py-6 flex flex-col md:flex-row gap-6">
+    <main
+      class:list={[
+        'mx-auto w-full max-w-[1180px] px-4 md:px-6 py-6 grid gap-6 grid-cols-1',
+        hasLeftSidebar
+          ? 'lg:grid-cols-[220px_minmax(0,1fr)_280px] xl:grid-cols-[236px_minmax(0,1fr)_300px]'
+          : 'md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[minmax(0,1fr)_300px]',
+      ]}
+    >
       {hasLeftSidebar && (
-        <aside class="w-full lg:w-1/4 order-2 md:order-none">
+        <aside class="order-3 min-w-0 lg:order-none">
           <slot name="left-sidebar" />
         </aside>
       )}
 
       <!-- 中间内容区域 -->
-      <div class:list={['min-w-0', hasLeftSidebar ? 'w-full lg:w-1/2' : 'w-full md:w-2/3']}>
+      <div class="order-1 min-w-0 lg:order-none">
         <slot></slot>
       </div>
 
       <!-- 右侧边栏 -->
-      <aside class:list={['space-y-6', hasLeftSidebar ? 'w-full lg:w-1/4' : 'w-full md:w-1/3']}>
-        <slot name="sidebar"></slot>
+      <aside class="order-2 min-w-0 lg:order-none">
+        <!-- h-full 让侧栏内容撑满整行高度，内部 sticky 的目录才有吸顶空间 -->
+        <div class="space-y-5 h-full">
+          <slot name="sidebar"></slot>
+        </div>
       </aside>
     </main>
 
     <slot name="mobile-bottom-tab"></slot>
 
-    <footer class="bg-white/70 dark:bg-cyan-950/30 bg-white/5 dark:backdrop-blur-xl dark:border dark:border-cyan-600/20 shadow-inner mt-10 py-6">
-      <div class="container mx-auto px-4 text-center text-gray-600 text-sm">
+    <footer class="mt-12 border-t border-line bg-surface py-7">
+      <div class="mx-auto w-full max-w-[1180px] px-4 md:px-6 text-center text-[12.5px] text-ink-faint">
         <p>{t.site.footer.text}</p>
       </div>
     </footer>
+
+    <script>
+      /**
+       * 相对时间
+       *
+       * 静态站点在构建期拿不到访问时间，所以先输出绝对日期兜底，
+       * 再在浏览器里按 `<time datetime>` 换算成「3 天前 / 6 小时前」。
+       */
+      (() => {
+        const nodes = Array.from(document.querySelectorAll<HTMLTimeElement>('time[data-relative]'));
+        if (nodes.length === 0) return;
+
+        const lang = document.documentElement.lang || 'zh-CN';
+        let formatter: Intl.RelativeTimeFormat;
+        try {
+          formatter = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+        } catch {
+          formatter = new Intl.RelativeTimeFormat('zh-CN', { numeric: 'auto' });
+        }
+
+        const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+          ['year', 365 * 24 * 3600],
+          ['month', 30 * 24 * 3600],
+          ['week', 7 * 24 * 3600],
+          ['day', 24 * 3600],
+          ['hour', 3600],
+          ['minute', 60],
+          ['second', 1],
+        ];
+
+        const now = Date.now();
+
+        for (const node of nodes) {
+          const timestamp = Date.parse(node.getAttribute('datetime') || '');
+          if (!Number.isFinite(timestamp)) continue;
+
+          const diff = (timestamp - now) / 1000;
+
+          for (const [unit, seconds] of units) {
+            if (Math.abs(diff) >= seconds || unit === 'second') {
+              node.textContent = formatter.format(Math.round(diff / seconds), unit);
+              node.title = new Date(timestamp).toLocaleString(lang);
+              break;
+            }
+          }
+        }
+      })();
+    </script>
   </body>
 </html>

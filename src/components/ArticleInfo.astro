@@ -1,10 +1,21 @@
 ---
+/**
+ * 文章头部信息区
+ *
+ * 封面压底、深色遮罩、标题与元信息居中排版；
+ * 底部波浪使用页面底色，随明暗模式自动衔接。
+ */
 import { themeConfig } from '@theme/config';
+import { CalendarDays, FileText, Clock, Eye, CalendarSync } from '@lucide/astro';
+import { formatDate, toDateTimeAttr, RELATIVE_TIME_ENABLED } from '@theme/lib/format';
 
 interface Props {
   title: string;
   cover: string;
-  date: string;
+  /** 创建时间 */
+  date?: string | Date;
+  /** 最近修改时间（构建期取自文件属性，frontmatter 可用 updated 覆盖） */
+  updated?: string | Date;
   tags?: string[];
   categories?: string[];
   wordCount?: number;
@@ -15,6 +26,7 @@ const {
   title,
   cover,
   date,
+  updated,
   tags = [],
   categories = [],
   wordCount = 0,
@@ -25,120 +37,86 @@ const {
 const displayTags = tags.slice(0, 3);
 const readingTime = Math.ceil(wordCount / 100);
 
+// 创建 / 修改时间：同一天时不重复展示修改时间
+const createdText = formatDate(date);
+const createdTime = toDateTimeAttr(date);
+const updatedText = updated ? formatDate(updated) : '';
+const showUpdated = Boolean(updatedText) && updatedText !== createdText;
+
 // 获取波浪效果配置，默认为 true
 const showPostTopWave = themeConfig.dynamicEffect?.postTopWave ?? true;
-
-// 生成粒子数据（6个粒子）
-const particles = Array.from({ length: 6 }, (_, index) => ({
-  left: `${(index * 17) % 100}%`,
-  top: `${(index * 23) % 80 + 10}%`,
-  width: `${2 + (index % 3)}px`,
-  height: `${2 + (index % 3)}px`,
-  backgroundColor: `rgba(255, 255, 255, ${0.3 + (index * 0.1) % 0.3})`,
-  animationDelay: `${(index * 0.7) % 3}s`,
-  animationDuration: `${3 + (index * 0.5) % 2}s`,
-  boxShadow: `0 0 ${2 + (index % 2) * 2}px rgba(255, 255, 255, 0.4)`
-}));
 ---
 
-<!-- -mt-16 把封面拉到粘性导航栏下方，与首页 hero 一致：
-     顶部时导航栏透明压在封面上，滚动后恢复实底 -->
-<div class="relative overflow-hidden bg-white dark:bg-gray-800 transition-colors duration-300 -mt-16">
+<!-- -mt-16 把封面拉到粘性导航栏下方：顶部时导航栏透明压在封面上，滚动后恢复实底 -->
+<div class="relative overflow-hidden -mt-16 bg-[#101216]" data-permalink={permalink}>
   <!-- 背景图片 -->
   <div class="absolute inset-0 overflow-hidden">
-    <img 
-      src={cover} 
+    <img
+      src={cover}
       alt={title}
-      class="w-full h-full object-cover transform transition-transform duration-700 hover:scale-105"
+      class="w-full h-full object-cover"
     />
-    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent"></div>
+    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/55 to-black/25"></div>
   </div>
-  
+
   <!-- 内容区域 -->
-  <div class="relative p-8 min-h-[240px] flex flex-col justify-end text-center">
-    <div class="mb-6">
-      <h1 class="text-3xl font-bold text-white leading-tight mb-3">
-        {title}
-      </h1>
-      
-      <!-- 分类和标签信息 - 同一行显示 -->
-      <div class="flex flex-wrap justify-center gap-2 mb-4">
-        {categories.map((category) => (
-          <span 
-            class="px-3 py-1 text-xs font-medium bg-blue-500/20 text-blue-100 rounded-full backdrop-blur-sm"
-          >
-            {category}
-          </span>
-        ))}
-        {displayTags.map((tag) => (
-          <span 
-            class="px-3 py-1 text-xs font-medium bg-purple-500/20 text-purple-100 rounded-full backdrop-blur-sm"
-          >
-            #{tag}
-          </span>
-        ))}
-      </div>
-      
-      <div class="flex flex-wrap justify-center items-center text-white/90 text-sm gap-x-6 gap-y-2">
-        <div class="flex items-center">
-          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          <span class="font-medium">{date}</span>
-        </div>
-        <div class="flex items-center">
-          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          <span class="font-medium">{wordCount} 字</span>
-        </div>
-        <div class="flex items-center">
-          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span class="font-medium">
-            {readingTime} 分钟阅读
-          </span>
-        </div>
-        <div class="flex items-center">
-          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-          </svg>
-          <span class="font-medium">
-            <span id="busuanzi_page_pv">加载中...</span> 次阅读
-          </span>
-        </div>
-      </div>
+  <div class="relative mx-auto w-full max-w-[1180px] px-4 md:px-6 pt-24 pb-14 md:pt-28 md:pb-16 min-h-[280px] md:min-h-[340px] flex flex-col justify-end text-center">
+    <div class="flex flex-wrap justify-center gap-1.5 mb-4">
+      {categories.map((category) => (
+        <span class="rounded-full bg-primary/90 px-2.5 py-0.5 text-[11px] font-medium text-white">
+          {category}
+        </span>
+      ))}
+      {displayTags.map((tag) => (
+        <span class="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] text-white/85">
+          #{tag}
+        </span>
+      ))}
+    </div>
+
+    <h1 class="mx-auto max-w-3xl text-[26px] md:text-[34px] font-semibold tracking-tight leading-[1.32] text-white">
+      {title}
+    </h1>
+
+    <div class="mt-4 flex flex-wrap justify-center items-center gap-x-5 gap-y-2 text-[12.5px] text-white/80">
+      <span class="inline-flex items-center gap-1.5">
+        <CalendarDays class="w-3.5 h-3.5 opacity-80" />
+        <time datetime={createdTime} data-relative={RELATIVE_TIME_ENABLED ? '' : undefined}>{createdText}</time>
+      </span>
+      {showUpdated && (
+        <span class="inline-flex items-center gap-1.5">
+          <CalendarSync class="w-3.5 h-3.5 opacity-80" />
+          <span>更新于</span>
+          <time datetime={toDateTimeAttr(updated)} data-relative={RELATIVE_TIME_ENABLED ? '' : undefined}>{updatedText}</time>
+        </span>
+      )}
+      <span class="inline-flex items-center gap-1.5">
+        <FileText class="w-3.5 h-3.5 opacity-80" />
+        {wordCount} 字
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <Clock class="w-3.5 h-3.5 opacity-80" />
+        {readingTime} 分钟阅读
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <Eye class="w-3.5 h-3.5 opacity-80" />
+        <span id="busuanzi_page_pv">加载中...</span>
+      </span>
     </div>
   </div>
-  
+
   <!-- 波浪效果区域 - 根据配置显示 -->
   {showPostTopWave && (
-    <section class="main-hero-waves-area waves-area">
-      <!-- 浅色模式波浪 -->
-      <svg class="waves-svg dark:hidden" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
+    <section class="main-hero-waves-area waves-area" aria-hidden="true">
+      <svg class="waves-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
         <defs>
-          <path id="gentle-wave-light" d="M -160 44 c 30 0 58 -18 88 -18 s 58 18 88 18 s 58 -18 88 -18 s 58 18 88 18 v 44 h -352 Z"/>
+          <path id="gentle-wave" d="M -160 44 c 30 0 58 -18 88 -18 s 58 18 88 18 s 58 -18 88 -18 s 58 18 88 18 v 44 h -352 Z" />
         </defs>
         <g class="parallax">
-          <use href="#gentle-wave-light" x="48" y="0" fill="#f7f9febd"></use>
-          <use href="#gentle-wave-light" x="48" y="3" fill="#f7f9fe82"></use>
-          <use href="#gentle-wave-light" x="48" y="5" fill="#f7f9fe36"></use>
-          <use href="#gentle-wave-light" x="48" y="7" fill="#f7f9fe"></use>
-        </g>
-      </svg>
-      
-      <!-- 深色模式波浪 -->
-      <svg class="waves-svg hidden dark:block" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
-        <defs>
-          <path id="gentle-wave-dark" d="M -160 44 c 30 0 58 -18 88 -18 s 58 18 88 18 s 58 -18 88 -18 s 58 18 88 18 v 44 h -352 Z"/>
-        </defs>
-        <g class="parallax">
-          <use href="#gentle-wave-dark" x="48" y="0" fill="#020617c8"></use>
-          <use href="#gentle-wave-dark" x="48" y="3" fill="#02061780"></use>
-          <use href="#gentle-wave-dark" x="48" y="5" fill="#0206173e"></use>
-          <use href="#gentle-wave-dark" x="48" y="7" fill="#020617"></use>
+          <use href="#gentle-wave" x="48" y="0" style="fill: var(--page); opacity: 0.55" />
+          <use href="#gentle-wave" x="48" y="3" style="fill: var(--page); opacity: 0.35" />
+          <use href="#gentle-wave" x="48" y="5" style="fill: var(--page); opacity: 0.2" />
+          <use href="#gentle-wave" x="48" y="7" style="fill: var(--page); opacity: 1" />
         </g>
       </svg>
     </section>
@@ -186,48 +164,27 @@ const particles = Array.from({ length: 6 }, (_, index) => ({
       width: 100%;
       position: absolute;
       left: 0;
-      bottom: -11px;
+      bottom: -1px;
       z-index: 5;
       pointer-events: none;
     }
 
     .waves-area .waves-svg {
       width: 100%;
-      height: 3.75rem;
+      height: 3.25rem;
+      display: block;
     }
 
     /* 移动端适配 */
     @media (max-width: 768px) {
       .waves-area .waves-svg {
-        height: 40px;
-        min-height: 40px;
+        height: 34px;
       }
       .main-hero-waves-area {
         display: none;
-        visibility: hidden;
       }
     }
   </style>
-  
-  <!-- 优化的浮动粒子效果 -->
-  <div class="absolute inset-0 overflow-hidden pointer-events-none">
-    {particles.map((particle, index) => (
-      <div
-        key={`particle-${index}`}
-        class="absolute rounded-full animate-pulse"
-        style={{
-          left: particle.left,
-          top: particle.top,
-          width: particle.width,
-          height: particle.height,
-          backgroundColor: particle.backgroundColor,
-          animationDelay: particle.animationDelay,
-          animationDuration: particle.animationDuration,
-          boxShadow: particle.boxShadow
-        }}
-      />
-    ))}
-  </div>
 </div>
 
 <script>

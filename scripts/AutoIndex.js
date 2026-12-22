@@ -168,6 +168,8 @@ export function generateIndex() {
             : [],
         tags: Array.isArray(data.tags) ? data.tags : data.tags ? [data.tags] : [],
         date: data.date || '',
+        // 修改时间取自文件系统，供「随机文章」按新旧加权
+        updated: data.updated || fs.statSync(itemPath).mtime.toISOString(),
         content: stripMarkdown(content).slice(0, MAX_CONTENT_LENGTH),
       });
 

@@ -43,40 +43,40 @@ const emptyHints: Record<string, string> = {
 const emptyHint = emptyHints[currentLang] ?? emptyHints.zh;
 ---
 
-<div class="relative bg-white/70 backdrop-blur-xl border border-gray-200/50 shadow-[0_1px_0_0_rgba(255,255,255,0.6)_inset,0_8px_30px_rgba(0,0,0,0.06)] dark:bg-gray-900/70 dark:backdrop-blur-xl dark:border-gray-700/50 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.08)_inset,0_8px_30px_rgba(0,0,0,0.35)] rounded-lg shadow-sm overflow-hidden">
-  <div class="px-4 py-3 border-b border-gray-200 dark:border-white/10 flex justify-between items-center">
-    <div class="flex items-center space-x-2">
-      <LayoutGrid class="w-5 h-5 text-primary dark:text-secondary" />
-      <h2 class="font-bold text-lg text-gray-900 dark:text-white">{t.widget.carousel.title}</h2>
+<div class="widget overflow-hidden">
+  <div class="widget-head">
+    <div class="widget-title">
+      <LayoutGrid class="widget-icon" />
+      <h2>{t.widget.carousel.title}</h2>
     </div>
-    <div class="flex space-x-2">
-      <button id="prev-btn" class="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-white/15" aria-label="上一张">
-        <ChevronLeft class="h-5 w-5 text-gray-500" />
+    <div class="flex items-center gap-1">
+      <button id="prev-btn" class="icon-btn" aria-label="上一张">
+        <ChevronLeft class="h-[18px] w-[18px]" />
       </button>
-      <button id="next-btn" class="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-white/15" aria-label="下一张">
-        <ChevronRight class="h-5 w-5 text-gray-500" />
+      <button id="next-btn" class="icon-btn" aria-label="下一张">
+        <ChevronRight class="h-[18px] w-[18px]" />
       </button>
     </div>
   </div>
 
-  <div class="p-4 overflow-hidden" id="carousel-container">
+  <div class="overflow-hidden -mx-1 px-1" id="carousel-container">
     <div
       id="carousel-track"
       class="flex transition-transform duration-700 ease-in-out space-x-4"
       data-total-slides={swiperItems.length}
     >
       {swiperItems.length === 0 ? (
-        <div class="flex-1 text-center py-12 text-gray-500 px-4 leading-relaxed">{emptyHint}</div>
+        <div class="flex-1 widget-empty">{emptyHint}</div>
       ) : swiperItems.length > 1 ? (
         // 无缝循环：末尾克隆第一张，开头克隆最后一张
         [...swiperItems.slice(-1), ...swiperItems, ...swiperItems.slice(0, 1)].map((article) => (
-          <div class="min-w-[200px] flex-shrink-0">
+          <div class="carousel-slide">
             <PostCard item={article} layout={layout} />
           </div>
         ))
       ) : (
         // 只有一张时不循环，直接展示
-        <div class="min-w-[200px] flex-shrink-0">
+        <div class="carousel-slide">
           <PostCard item={swiperItems[0]} layout={layout} />
         </div>
       )}
@@ -84,13 +84,13 @@ const emptyHint = emptyHints[currentLang] ?? emptyHints.zh;
   </div>
 
   {swiperItems.length > 1 && (
-    <div class="flex justify-center py-2 space-x-2">
+    <div class="flex justify-center gap-1.5 pt-3">
       {swiperItems.map((item, index) => (
         <button
           key={item.id}
           class:list={[
-            'w-2.5 h-2.5 rounded-full transition-all duration-300',
-            index === 0 ? 'bg-primary dark:bg-secondary w-8' : 'bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-500',
+            'h-1.5 rounded-full transition-all duration-300',
+            index === 0 ? 'bg-primary w-5' : 'bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-500 w-1.5',
           ]}
           aria-label={`切换到第 ${index + 1} 张幻灯片`}
           data-index={index}
@@ -153,8 +153,8 @@ const emptyHint = emptyHints[currentLang] ?? emptyHints.zh;
       indicators.forEach((dot, index) => {
         const on = index === active;
         dot.classList.toggle('bg-primary', on);
-        dot.classList.toggle('dark:bg-secondary', on);
-        dot.classList.toggle('w-8', on);
+        dot.classList.toggle('w-5', on);
+        dot.classList.toggle('w-1.5', !on);
         dot.classList.toggle('bg-gray-300', !on);
         dot.classList.toggle('dark:bg-gray-600', !on);
       });
@@ -252,10 +252,5 @@ const emptyHint = emptyHints[currentLang] ?? emptyHints.zh;
 <style>
   #carousel-container::-webkit-scrollbar {
     display: none;
-  }
-  .group:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-    transition: all 0.3s ease;
   }
 </style>

@@ -31,6 +31,7 @@ export { default as NavBar } from './components/NavBar.astro';
 export { default as PostCard } from './components/PostCard.astro';
 export { default as Search } from './components/Search.astro';
 export { default as SidebarNav } from './components/SidebarNav.astro';
+export { default as Taxonomy } from './components/Taxonomy.astro';
 
 /* ==================== 版式 ==================== */
 export { default as Base } from './layouts/Base.astro';

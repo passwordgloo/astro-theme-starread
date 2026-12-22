@@ -57,8 +57,8 @@ export const themeConfig: StarreadThemeConfig = {
     },
     effect: {
       gradient: {
-        enabled: true,
-        colors: ['#2563eb', '#9333ea', '#ec4899'],
+        enabled: false,
+        colors: ['#6366f1', '#f59e0b'],
       },
       typing: {
         enabled: true,
@@ -136,14 +136,12 @@ export const themeConfig: StarreadThemeConfig = {
   widget: {
     /** 最新文章组件配置 */
     LatestArticle: {
-      type: 'button',
       layout: 'horizontal',
       defaultLimit: 20,
-      initialLoad: 4,
-      loadMore: 4,
+      pageSize: 6,
       columns: 2,
       defaultAspectRatio: '16:9',
-      horizontalHeight: '160px',
+      horizontalHeight: '96px',
     },
 
     /** 作者信息配置 */
@@ -240,6 +238,28 @@ export const themeConfig: StarreadThemeConfig = {
   /** 导航栏随机文章入口（限定当前语言内跳转） */
   randomArticle: {
     enabled: true,
+    /** 按发布时间与修改时间加权，越新的文章越容易被抽中 */
+    weightByRecency: true,
+  },
+
+  /**
+   * 多语言开关
+   *
+   * 关闭后不再显示语言切换入口，站点只使用默认语言（lang）渲染。
+   * 关掉时可以把下方 locales 里其他语言的配置整段删除，配置文件更干净。
+   */
+  multiLanguage: {
+    enabled: true,
+  },
+
+  /**
+   * 日期展示
+   *
+   * 当年日期自动省略年份（2025-12-22 → 12-22）；
+   * relative 打开后由浏览器按访问时间换算成「3 天前」这类相对时间。
+   */
+  date: {
+    relative: true,
   },
 
   /**

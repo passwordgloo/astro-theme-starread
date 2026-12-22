@@ -260,6 +260,37 @@ export interface CollectionsConfig {
 }
 
 /**
+ * Multi-language configuration
+ *
+ * 多语言配置
+ *
+ * 关闭后导航栏不再显示语言切换入口，站点只使用默认语言渲染。
+ */
+export interface MultiLanguageConfig {
+  /** 是否启用多语言，默认 true */
+  enabled?: boolean;
+}
+
+/**
+ * Date display configuration
+ *
+ * 日期展示配置
+ *
+ * 当年日期默认省略年份（2025-12-22 → 12-22），避免列表里重复出现同样的年份。
+ */
+export interface DateConfig {
+  /**
+   * 是否使用相对时间（如「3 天前」）
+   *
+   * 静态站点无法在构建期得知访问时间，因此由浏览器在加载后按
+   * `<time datetime="...">` 里的时间戳重新计算并替换文本，构建期先输出绝对日期兜底。
+   *
+   * @default false
+   */
+  relative?: boolean;
+}
+
+/**
  * Random article entry configuration
  *
  * 随机文章入口配置
@@ -269,6 +300,12 @@ export interface CollectionsConfig {
 export interface RandomArticleConfig {
   /** 是否在导航栏显示随机文章按钮 */
   enabled?: boolean;
+  /**
+   * 是否按「发布时间 / 修改时间」加权随机，默认 true
+   *
+   * 越新的文章被抽中的概率越高；关闭后为等概率随机。
+   */
+  weightByRecency?: boolean;
 }
 
 /**
@@ -279,22 +316,24 @@ export interface RandomArticleConfig {
 export interface WidgetConfig {
   /** 最新文章组件配置 */
   LatestArticle: {
-    /** 加载类型：button 点击按钮加载，auto 自动滚动加载 */
-    type: 'button' | 'auto';
-    /** 布局类型：horizontal 水平布局，vertical 垂直布局 */
+    /** 布局类型：horizontal 水平布局（宽屏横版 / 窄屏竖版卡片），vertical 垂直布局 */
     layout: 'horizontal' | 'vertical';
     /** 默认最大加载数量 */
     defaultLimit: number;
-    /** 初始加载数量 */
-    initialLoad: number;
-    /** 每次加载更多的数量 */
-    loadMore: number;
+    /** 每页条数（数字分页） */
+    pageSize: number;
     /** 分栏数 */
     columns: number;
     /** 默认封面图片宽高比 */
     defaultAspectRatio: string;
     /** 横版封面高度 */
     horizontalHeight: string;
+    /** @deprecated 已改为数字分页，保留字段仅为兼容旧配置 */
+    type?: 'button' | 'auto';
+    /** @deprecated 已改为数字分页，保留字段仅为兼容旧配置 */
+    initialLoad?: number;
+    /** @deprecated 已改为数字分页，保留字段仅为兼容旧配置 */
+    loadMore?: number;
   };
 
   /** 作者信息配置 */
@@ -435,6 +474,12 @@ export interface StarreadThemeConfig {
 
   /** 随机文章入口配置 */
   randomArticle?: RandomArticleConfig;
+
+  /** 多语言开关 */
+  multiLanguage?: MultiLanguageConfig;
+
+  /** 日期展示配置 */
+  date?: DateConfig;
 
   /**
    * 语言环境配置

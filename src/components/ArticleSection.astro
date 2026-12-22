@@ -2,7 +2,7 @@
 /**
  * 分类文章区块（首页）
  */
-import { formatDate } from '@theme/lib/format';
+import { formatDate, toDateTimeAttr, RELATIVE_TIME_ENABLED } from '@theme/lib/format';
 import type { ResolvedEntry } from '@theme/lib/content';
 import { FileText } from '@lucide/astro';
 
@@ -16,38 +16,44 @@ const { title, items, category } = Astro.props;
 const list = items.slice(0, 5);
 ---
 
-<div class="bg-white/70 backdrop-blur-xl border border-white/20 shadow-[0_1px_0_0_rgba(255,255,255,0.6)_inset,0_8px_30px_rgba(0,0,0,0.06)] dark:bg-cyan-950/30 dark:backdrop-blur-xl dark:border-white/10 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.08)_inset,0_8px_30px_rgba(0,0,0,0.35)] rounded-lg shadow-sm overflow-hidden">
-  <div class="px-4 py-3 border-b border-gray-200 dark:border-white/10 flex justify-between items-center">
-    <div class="flex items-center space-x-2">
-      <FileText class="w-5 h-5 text-primary dark:text-secondary" />
-      <h2 class="font-bold text-lg text-dark">{title}</h2>
+<div class="widget">
+  <div class="widget-head">
+    <div class="widget-title">
+      <FileText class="widget-icon" />
+      <h2>{title}</h2>
     </div>
-    <a href={`/category/${encodeURIComponent(category)}`} class="text-sm hover:text-primary dark:hover:text-secondary transition-colors" data-astro-prefetch>更多</a>
+    <a href={`/category/${encodeURIComponent(category)}`} class="widget-action" data-astro-prefetch>更多</a>
   </div>
 
-  <div class="p-4 space-y-4">
+  <div>
     {list.length > 0 ? (
       list.map((item) => (
-        <article key={item.id} class="flex items-center space-x-3">
-          {item.cover && <img src={item.cover} alt={item.title} class="w-16 h-16 object-cover rounded-lg" />}
-          <div class="flex-1 min-w-0">
-            <h3 class="font-semibold text-sm truncate">
-              <a href={item.url} class="hover:text-primary dark:hover:text-secondary transition-colors">
-                {item.title}
-              </a>
-            </h3>
-            <p class="text-xs text-gray-500 truncate mt-1">{item.entry.data.description}</p>
-            <div class="flex items-center space-x-2 mt-1">
-              <span class="text-xs text-gray-400">{formatDate(item.date).split(' ')[0]}</span>
-              {item.tags.length > 0 && (
-                <span class="text-xs bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded">{item.tags[0]}</span>
-              )}
+        <article key={item.id}>
+          <a href={item.url} class="thumb-row">
+            {item.cover && (
+              <div class="thumb w-14 h-14">
+                <img src={item.cover} alt={item.title} loading="lazy" />
+              </div>
+            )}
+            <div class="min-w-0 flex-1">
+              <h3 class="thumb-title">{item.title}</h3>
+              <div class="thumb-meta">
+                <time datetime={toDateTimeAttr(item.date)} data-relative={RELATIVE_TIME_ENABLED ? '' : undefined}>
+                  {formatDate(item.date)}
+                </time>
+                {item.tags.length > 0 && (
+                  <>
+                    <span class="opacity-40">·</span>
+                    <span class="truncate">{item.tags[0]}</span>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
+          </a>
         </article>
       ))
     ) : (
-      <p class="text-gray-500 text-sm text-center py-4">暂无内容</p>
+      <p class="widget-empty">暂无内容</p>
     )}
   </div>
 </div>

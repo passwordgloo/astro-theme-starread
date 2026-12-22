@@ -11,32 +11,32 @@ const lang = getLangFromUrl(Astro.url.pathname);
 const t = useTranslations(lang);
 ---
 
-<div 
-  id="article-toc-container" 
+<div
+  id="article-toc-container"
   class:list={[
-    'bg-white/70 backdrop-blur-xl border border-white/20 shadow-[0_1px_0_0_rgba(255,255,255,0.6)_inset,0_8px_30px_rgba(0,0,0,0.06)]',
-    'dark:bg-cyan-950/30 dark:backdrop-blur-xl dark:border-white/10 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.08)_inset,0_8px_30px_rgba(0,0,0,0.35)]',
-    'rounded-lg shadow-sm p-4 transition-all duration-300',
-    isSticky && 'sticky top-24 max-h-[calc(100vh-120px)] overflow-y-auto'
+    'widget',
+    isSticky && 'sticky top-20'
   ]}
 >
-  <div class="flex items-center space-x-2 mb-4">
-    <ListTree class="w-5 h-5 text-primary dark:text-secondary" />
-    <span class="font-bold text-lg">{t.sidebar.toc}</span>
+  <div class="widget-head">
+    <div class="widget-title">
+      <ListTree class="widget-icon" />
+      <span>{t.sidebar.toc}</span>
+    </div>
   </div>
 
   <!-- 无目录占位符 -->
-  <div id="toc-placeholder" class="text-center py-8">
-    <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 dark:bg-slate-800 mb-3">
-      <ListTree class="w-5 h-5 transition-colors duration-300" />
+  <div id="toc-placeholder" class="widget-empty">
+    <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-muted mb-2.5 text-ink-faint">
+      <ListTree class="w-4 h-4" />
     </div>
-    <p class="text-gray-500 dark:text-slate-400 italic">
+    <p class="italic">
       {lang === 'en' ? 'No table of contents' : lang === 'ja' ? '目次がありません' : lang === 'ko' ? '목차가 없습니다' : lang === 'ru' ? 'Нет оглавления' : '暂无目录'}
     </p>
   </div>
-  
-  <!-- 目录导航 -->
-  <nav id="table-of-contents" class="text-sm space-y-1 scroll-smooth hidden"></nav>
+
+  <!-- 目录导航：标题固定，列表自身滚动，高亮项自动跟随 -->
+  <nav id="table-of-contents" class="toc-nav space-y-0.5 hidden"></nav>
 </div>
 
 <script>
@@ -53,29 +53,13 @@ const t = useTranslations(lang);
   let scrollTimeout: number | null = null;
   let isInitialized: boolean = false;
 
-  // 获取标题样式类
+  // 获取标题样式类（层级与激活状态对应 styles/components.css 中的目录样式）
   const getHeadingClasses = (level: string, isActive: boolean): string => {
-    const classes = [
-      'group flex items-center py-2.5 px-4 rounded-lg transition-all duration-200'
-    ];
+    const classes = ['toc-link'];
 
-    switch (level) {
-      case 'h2':
-        classes.push('font-semibold text-gray-700 dark:text-gray-200 pl-3');
-        break;
-      case 'h3':
-        classes.push('font-medium text-gray-600 dark:text-gray-300 pl-6');
-        break;
-      case 'h4':
-        classes.push('text-sm text-gray-500 dark:text-gray-400 pl-9');
-        break;
-    }
-
-    if (!isActive) {
-      classes.push('hover:text-primary dark:hover:text-primary');
-    } else {
-      classes.push('text-white bg-primary dark:bg-secondary shadow-sm font-semibold');
-    }
+    if (level === 'h3') classes.push('toc-level-3');
+    if (level === 'h4') classes.push('toc-level-4');
+    if (isActive) classes.push('is-active');
 
     return classes.join(' ');
   };
@@ -215,22 +199,26 @@ const t = useTranslations(lang);
   const scrollTOCIntoView = (index: number): void => {
     const tocContainer = document.getElementById('table-of-contents');
     if (!tocContainer) return;
-    
+
     const activeLink = tocContainer.querySelector(`[data-index="${index}"]`) as HTMLElement;
     if (!activeLink) return;
-    
-    // 计算目标位置
+
+    // 用两个矩形的位置差计算滚动量：
+    // 目录项外面还包了一层 div.relative，offsetTop 不再相对滚动容器，不能用它
     const containerRect = tocContainer.getBoundingClientRect();
     const linkRect = activeLink.getBoundingClientRect();
-    
-    // 如果链接不在可见区域,滚动到中间位置
-    if (linkRect.top < containerRect.top || linkRect.bottom > containerRect.bottom) {
-      const scrollTop = activeLink.offsetTop - tocContainer.clientHeight / 2 + linkRect.height / 2;
-      tocContainer.scrollTo({
-        top: scrollTop,
-        behavior: 'smooth'
-      });
-    }
+    const isVisible =
+      linkRect.top >= containerRect.top + 4 && linkRect.bottom <= containerRect.bottom - 4;
+
+    if (isVisible) return;
+
+    const offset = linkRect.top - containerRect.top;
+    const target = tocContainer.scrollTop + offset - containerRect.height / 2 + linkRect.height / 2;
+
+    tocContainer.scrollTo({
+      top: Math.max(0, target),
+      behavior: 'smooth'
+    });
   };
 
   // 防抖处理
@@ -268,32 +256,3 @@ const t = useTranslations(lang);
     if (scrollTimeout) clearTimeout(scrollTimeout);
   });
 </script>
-
-<style>
-  /* 自定义滚动条（webkit 伪元素无法用 Tailwind 工具类表达） */
-  #article-toc-container::-webkit-scrollbar {
-    width: 6px;
-  }
-  
-  #article-toc-container::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  
-  #article-toc-container::-webkit-scrollbar-thumb {
-    background: rgba(156, 163, 175, 0.3);
-    border-radius: 3px;
-  }
-  
-  #article-toc-container::-webkit-scrollbar-thumb:hover {
-    background: rgba(156, 163, 175, 0.5);
-  }
-  
-  /* 深色模式滚动条 */
-  .dark #article-toc-container::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.3);
-  }
-  
-  .dark #article-toc-container::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.5);
-  }
-</style>

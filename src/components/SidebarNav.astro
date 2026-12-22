@@ -22,15 +22,17 @@ const isRoot = depth === 0;
 
 {
   items.length > 0 && (
-    <div class={isRoot ? 'bg-white/70 backdrop-blur-xl border border-white/20 rounded-lg shadow-sm p-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-120px)] lg:overflow-y-auto dark:bg-cyan-950/30 dark:border-white/10' : ''}>
+    <div class={isRoot ? 'widget lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto' : ''}>
       {isRoot && (
-        <div class="flex items-center space-x-2 mb-3">
-          <ListTree class="w-5 h-5 text-primary dark:text-secondary" />
-          <span class="font-bold text-lg">{title}</span>
+        <div class="widget-head">
+          <div class="widget-title">
+            <ListTree class="widget-icon" />
+            <span>{title}</span>
+          </div>
         </div>
       )}
 
-      <ul class:list={['space-y-0.5 text-sm', depth > 0 && 'ml-3 border-l border-gray-200 dark:border-white/10 pl-2']}>
+      <ul class:list={['space-y-0.5 text-sm', depth > 0 && 'ml-2 border-l border-line pl-2']}>
         {items.map((item) => {
           const isActive = Boolean(item.link && currentPath && item.link === currentPath);
           return (
@@ -39,18 +41,18 @@ const isRoot = depth === 0;
                 <a
                   href={item.link}
                   class:list={[
-                    'flex items-center gap-1 px-2 py-1.5 rounded-md transition-colors',
+                    'flex items-start gap-1 px-2 py-1.5 rounded-[8px] text-[13px] leading-snug transition-colors',
                     isActive
-                      ? 'bg-primary text-white dark:bg-secondary dark:text-gray-900 font-medium'
-                      : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10',
+                      ? 'bg-primary-tint text-primary font-medium'
+                      : 'text-ink-soft hover:bg-surface-muted hover:text-ink',
                   ]}
                   aria-current={isActive ? 'page' : undefined}
                 >
-                  <ChevronRight class="w-3.5 h-3.5 shrink-0 opacity-60" />
+                  <ChevronRight class="w-3.5 h-3.5 shrink-0 mt-0.5 opacity-50" />
                   <span class="line-clamp-2">{item.text}</span>
                 </a>
               ) : (
-                <div class="flex items-center gap-1 px-2 py-1.5 text-gray-800 dark:text-gray-200 font-medium">
+                <div class="flex items-center gap-1 px-2 py-1.5 text-[13px] font-medium text-ink">
                   <span class="line-clamp-2">{item.text}</span>
                 </div>
               )}

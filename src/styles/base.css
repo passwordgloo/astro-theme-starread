@@ -1,0 +1,258 @@
+/**
+ * 基础层
+ *
+ * 只处理全局排版、正文（prose）与浏览器默认样式的微调。
+ * 这里的规则不加 @layer，保证能覆盖 Tailwind 工具类。
+ */
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "kern" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--primary-tint-strong);
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 细滚动条：避免默认滚动条破坏版面对齐 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-faint);
+  background-clip: content-box;
+}
+
+/* ==================== 正文排版 ==================== */
+
+.prose {
+  --tw-prose-body: var(--ink-soft);
+  --tw-prose-headings: var(--ink);
+  --tw-prose-lead: var(--ink-soft);
+  --tw-prose-links: var(--color-primary);
+  --tw-prose-bold: var(--ink);
+  --tw-prose-counters: var(--ink-faint);
+  --tw-prose-bullets: var(--line-strong);
+  --tw-prose-hr: var(--line);
+  --tw-prose-quotes: var(--ink-soft);
+  --tw-prose-quote-borders: var(--color-primary);
+  --tw-prose-captions: var(--ink-faint);
+  --tw-prose-code: var(--ink);
+  --tw-prose-pre-code: #e7e9ee;
+  --tw-prose-pre-bg: #1d1f25;
+  --tw-prose-th-borders: var(--line-strong);
+  --tw-prose-td-borders: var(--line);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.dark .prose {
+  --tw-prose-pre-bg: #16181d;
+}
+
+/* ---------- 垂直节奏 ----------
+ * 间距统一用 rem，避免 em 随标题字号放大导致空隙失控；
+ * 相邻块之间由 margin 折叠决定，取两者较大值。
+ */
+.prose :where(p, ul, ol, dl, blockquote, pre, table, figure) {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.prose :where(ul, ol) {
+  padding-left: 1.35em;
+}
+
+.prose :where(li) {
+  margin: 0.28rem 0;
+  line-height: 1.8;
+}
+
+.prose :where(li > p) {
+  margin: 0;
+}
+
+/* 标题：收紧字距，二级标题带品牌色竖条 */
+.prose :where(h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+
+.prose :where(h2) {
+  position: relative;
+  margin: 2.2rem 0 0.85rem;
+  padding-left: 1.05rem;
+  font-size: 1.32em;
+}
+
+/* 竖条按标题首行的行高居中，保证与文字视觉对齐 */
+.prose :where(h2)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.7em;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 0.85em;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+
+.prose :where(h3) {
+  margin: 1.7rem 0 0.65rem;
+  font-size: 1.16em;
+}
+
+.prose :where(h4) {
+  margin: 1.4rem 0 0.55rem;
+  font-size: 1.05em;
+}
+
+/* 紧跟标题的内容不再叠加间距 */
+.prose :where(h2, h3, h4, h5, h6) + :where(p, ul, ol, blockquote, pre, table, figure) {
+  margin-top: 0;
+}
+
+.prose :where(p, li) {
+  line-height: 1.85;
+}
+
+.prose :where(a) {
+  text-decoration: none;
+  border-bottom: 1px solid var(--primary-tint-strong);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.prose :where(a:hover) {
+  border-color: var(--color-primary);
+}
+
+.prose :where(strong) {
+  font-weight: 600;
+}
+
+/* 引用块：竖条用伪元素画，高度跟随内容区而不是整块，避免竖条被拉长 */
+.prose :where(blockquote) {
+  position: relative;
+  font-style: normal;
+  quotes: none;
+  border-left: none;
+  background: var(--surface-muted);
+  border-radius: 10px;
+  padding: 0.7rem 1rem 0.7rem 1.15rem;
+  color: var(--ink-soft);
+}
+
+.prose :where(blockquote)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.7rem;
+  bottom: 0.7rem;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+
+.prose :where(blockquote) :where(p) {
+  margin: 0;
+}
+
+.prose :where(blockquote) :where(p + p) {
+  margin-top: 0.6rem;
+}
+
+.prose :where(blockquote p:first-of-type)::before,
+.prose :where(blockquote p:last-of-type)::after {
+  content: none;
+}
+
+.prose :where(code):not(pre code) {
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.12em 0.38em;
+  font-size: 0.86em;
+  font-weight: 500;
+}
+
+.prose :where(code):not(pre code)::before,
+.prose :where(code):not(pre code)::after {
+  content: none;
+}
+
+.prose :where(pre) {
+  border-radius: var(--radius-panel);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 1rem 1.15rem;
+  font-size: 0.86em;
+  line-height: 1.7;
+}
+
+.prose :where(img, video) {
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--line);
+  margin: 1rem 0;
+}
+
+.prose :where(hr) {
+  margin: 2rem 0;
+}
+
+.prose :where(table) {
+  font-size: 0.92em;
+}
+
+.prose :where(thead th) {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.prose :where(tbody tr:hover) {
+  background: var(--surface-muted);
+}
+
+/* 有序 / 无序列表标记色调 */
+.prose :where(ul > li)::marker {
+  color: var(--line-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

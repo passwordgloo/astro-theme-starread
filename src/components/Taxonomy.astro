@@ -1,0 +1,71 @@
+---
+/**
+ * 分类 / 标签页共用版式
+ *
+ * 两类页面结构完全一致：标题 + 可筛选的胶囊列表 + 文章行。
+ * 差异只在图标、链接前缀与空状态文案，由 props 传入。
+ */
+import { Folder, Tag as TagIcon } from '@lucide/astro';
+import { formatDate, toDateTimeAttr, RELATIVE_TIME_ENABLED } from '@theme/lib/format';
+import type { ResolvedEntry } from '@theme/lib/content';
+
+export interface Chip {
+  label: string;
+  count: number;
+  href: string;
+  active?: boolean;
+}
+
+interface Props {
+  kind: 'category' | 'tag';
+  title: string;
+  items: ResolvedEntry[];
+  chips: Chip[];
+  emptyText: string;
+}
+
+const { kind, title, items, chips, emptyText } = Astro.props;
+const Icon = kind === 'category' ? Folder : TagIcon;
+const hasActive = chips.some((chip) => chip.active);
+---
+
+<div class="widget">
+  <div class="widget-head">
+    <div class="widget-title">
+      <Icon class="widget-icon" />
+      <h1 class="page-title">{title}</h1>
+    </div>
+  </div>
+
+  {chips.length > 0 && (
+    <div class="flex flex-wrap gap-1.5 mb-3">
+      {chips.map((chip) => (
+        <a href={chip.href} class:list={['pill', chip.active && 'pill-active']}>
+          {chip.label}
+          <span class="pill-count">{chip.count}</span>
+        </a>
+      ))}
+    </div>
+  )}
+
+  {(hasActive || items.length > 0) && (
+    <div class="divider-dashed pt-2">
+      {items.length > 0 ? (
+        items.map((item) => (
+          <a href={item.url} class="list-row">
+            <span class="list-row-title line-clamp-1">{item.title}</span>
+            <time
+              class="list-row-date"
+              datetime={toDateTimeAttr(item.date)}
+              data-relative={RELATIVE_TIME_ENABLED ? '' : undefined}
+            >
+              {formatDate(item.date)}
+            </time>
+          </a>
+        ))
+      ) : (
+        <p class="widget-empty">{emptyText}</p>
+      )}
+    </div>
+  )}
+</div>

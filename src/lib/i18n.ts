@@ -29,6 +29,9 @@ export const DEFAULT_LANG = defaultLang;
 /** 支持的语言代码列表 */
 export const SUPPORTED_LANGS = supportedLangs;
 
+/** 是否启用多语言（关闭后不渲染语言切换入口） */
+export const MULTI_LANG_ENABLED = themeConfig.multiLanguage?.enabled !== false;
+
 /** 从 URL 路径解析语言代码，未命中时返回默认语言 */
 export function getLangFromUrl(url: string): string {
   const path = url.replace(/^\/|\/$/g, '');
@@ -70,8 +73,10 @@ export function getLocale(lang: string): LocaleConfig {
   return themeConfig.locales?.[localeKey] || {};
 }
 
-/** 语言选择器数据 */
+/** 语言选择器数据（关闭多语言时返回空数组，调用方据此隐藏入口） */
 export function getAvailableLanguages() {
+  if (!MULTI_LANG_ENABLED) return [];
+
   return localeKeys.map((key) => {
     const lang = key === '/' ? defaultLang : key.replace(/^\/|\/$/g, '');
     const locale = themeConfig.locales?.[key] || {};

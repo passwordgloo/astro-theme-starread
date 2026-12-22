@@ -1,5 +1,6 @@
 ---
 import { themeConfig } from '@theme/config';
+import { ChevronDown } from '@lucide/astro';
 
 const heroConfig = themeConfig.hero;
 const heroEnabled = heroConfig?.enabled !== false;
@@ -11,16 +12,16 @@ const navbarTransparent = heroConfig?.navbarTransparent !== false;
 const isJinrishiciMode = titleConfig?.mode === 'jinrishici';
 const customContent = titleConfig?.content || 'Starread';
 
-const gradientEnabled = effectConfig?.gradient?.enabled !== false;
-const gradientColors = effectConfig?.gradient?.colors || ['#2563eb', '#9333ea', '#ec4899'];
+const gradientEnabled = effectConfig?.gradient?.enabled === true;
+const gradientColors = effectConfig?.gradient?.colors || ['#6366f1', '#f59e0b'];
 
 const typingEnabled = effectConfig?.typing?.enabled !== false;
 const typingRepeat = effectConfig?.typing?.repeat === true;
 const cursorEnabled = effectConfig?.typing?.cursor !== false;
 const cursorStyle = effectConfig?.typing?.cursorStyle || 'line';
 
-const titleStyle = gradientEnabled 
-  ? `background: linear-gradient(90deg, ${gradientColors.join(', ')}); background-size: 200% 200%; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text; animation: gradient-flow 4s ease infinite;`
+const titleStyle = gradientEnabled
+  ? `background: linear-gradient(90deg, ${gradientColors.join(', ')}); background-size: 200% 200%; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text; animation: gradient-flow 6s ease infinite;`
   : '';
 
 // Hero 区域显示时设置导航栏透明
@@ -31,21 +32,22 @@ if (heroEnabled && navbarTransparent) {
 ---
 
 {heroEnabled && (
-<div class="relative w-full h-screen overflow-hidden -mt-16">
+<section class="relative -mt-16 w-full h-[min(100svh,860px)] min-h-[480px] overflow-hidden">
   <div class="absolute inset-0">
-    <img 
-      src={bgImage} 
-      alt="首页壁纸" 
+    <img
+      src={bgImage}
+      alt="首页壁纸"
       class="w-full h-full object-cover"
       onerror="this.src='/img/2256c4860b3d6be29e7044728d371b33.png'"
     />
-    <div class="absolute inset-0 bg-gradient-to-t from-gray-100 dark:from-gray-950 via-gray-50/60 dark:via-gray-900/60 to-transparent"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/25 to-[color:var(--page)]"></div>
   </div>
-  
-  <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
-    <h1 
-      id="hero-title" 
-      class="text-4xl md:text-6xl lg:text-7xl font-bold text-gray-900 dark:text-white"
+
+  <div class="relative z-10 h-full flex flex-col items-center justify-center text-center px-5">
+    <h1
+      id="hero-title"
+      class="max-w-4xl text-[clamp(1.9rem,5vw,3.4rem)] font-semibold tracking-tight leading-[1.28] text-white"
+      style={gradientEnabled ? titleStyle : 'text-shadow: 0 2px 24px rgba(15, 18, 25, 0.45);'}
       data-mode={isJinrishiciMode ? 'jinrishici' : 'text'}
       data-content={customContent}
       data-animate={typingEnabled ? 'true' : 'false'}
@@ -54,30 +56,32 @@ if (heroEnabled && navbarTransparent) {
       data-cursor-style={cursorStyle}
       data-gradient={gradientEnabled ? 'true' : 'false'}
       data-gradient-colors={gradientColors.join(',')}
-      style={titleStyle}
     >
-      {isJinrishiciMode ? <span class="animate-pulse">诗词加载中...</span> : (typingEnabled ? '' : customContent)}
+      {isJinrishiciMode ? <span class="animate-pulse text-white/70">诗词加载中...</span> : (typingEnabled ? '' : customContent)}
       {cursorEnabled && !isJinrishiciMode && !typingEnabled && (
         <span id="hero-cursor" class={`inline-block ml-1 ${cursorStyle === 'block' ? 'w-[0.2em] h-[0.9em]' : 'w-[0.05em] h-[0.85em]'} bg-current`} style={{ animation: 'cursor-blink 1s step-end infinite' }}></span>
       )}
     </h1>
   </div>
-  
+
+  <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 text-white/45" aria-hidden="true">
+    <ChevronDown class="w-5 h-5 animate-bounce" />
   </div>
+</section>
 )}
 
 <script client:idle>
   (() => {
     const titleEl = document.getElementById('hero-title');
     if (!titleEl) return;
-    
+
     const mode = titleEl.dataset.mode;
     const content = titleEl.dataset.content;
     const animate = titleEl.dataset.animate === 'true';
     const repeat = titleEl.dataset.repeat === 'true';
     const cursor = titleEl.dataset.cursor === 'true';
     const cursorStyle = titleEl.dataset.cursorStyle;
-    
+
     if (mode === 'jinrishici') {
       fetch('https://v2.jinrishici.com/one.json?client=browser-sdk/1.2')
         .then(res => res.json())
@@ -110,11 +114,11 @@ if (heroEnabled && navbarTransparent) {
         if (cursor) addCursor();
       }
     }
-    
+
     function typeText(text) {
       let index = 0;
       titleEl.textContent = '';
-      
+
       const typeInterval = setInterval(() => {
         if (index < text.length) {
           titleEl.textContent += text[index];
@@ -130,7 +134,7 @@ if (heroEnabled && navbarTransparent) {
         }
       }, 100);
     }
-    
+
     function addCursor() {
       const cursorEl = document.createElement('span');
       cursorEl.id = 'hero-cursor';
@@ -153,7 +157,7 @@ if (heroEnabled && navbarTransparent) {
       background-position: 0% 50%;
     }
   }
-  
+
   @keyframes cursor-blink {
     0%, 100% {
       opacity: 1;
