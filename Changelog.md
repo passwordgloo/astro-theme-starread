@@ -3,9 +3,27 @@
 本文件依据 Git 标签（tag）整理各版本提交记录，版本按时间倒序排列。
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/)，提交类型遵循 Conventional Commits（feat 新功能 / fix 修复 / refactor 重构 / perf 性能 / style 样式 / docs 文档 / build 构建 / chore 杂项）。
 
+## [v0.2.3] - 2026-12-25
+
+- feat(layouts): 新增 doc / post / page 三种版式，版式改由 frontmatter 的 `layout` 决定，目录只用于组织文件
+- refactor(content): 统一内容集合与类型定义，移除旧的内容索引与组件导出文件
+- refactor(theme): 统一主题入口为 `src/index.ts`，路径别名由 utils 调整为 lib
+- feat(search): 新增搜索模块，支持本地分片索引与随机文章跳转
+- feat(carousel): 新增首页轮播，通过 frontmatter 的 `swiper` 数值排序，未配置的文章不参与
+- style(carousel): 优化轮播交互与多语言空提示，补齐响应式适配
+- style: 拆分样式系统为设计令牌、基础样式、组件样式三层，组件样式收敛到统一的 widget 体系
+- feat(config): 新增多语言开关，关闭后隐藏导航栏语言切换入口
+- feat(random): 随机文章改为按发布时间与修改时间加权，越新的文章越容易被抽中
+- feat(article): 新增文章修改时间，构建期读取文件属性，可用 frontmatter 的 `updated` 覆盖
+- feat(date): 新增相对时间显示，由浏览器按访问时间换算，并支持当年日期省略年份
+- refactor(LatestArticle): 最新文章改为数字分页，移除「加载更多」，重排标题与窄屏卡片布局
+- style(navbar): 重排导航栏布局与字号，透明态改用白字加顶部遮罩，修复语言选择与配置按钮排版
+- style(article): 重写正文垂直节奏与标题竖条对齐，修复文章目录吸顶失效与高亮跟随
+- docs: 更新多语言 README 与主题文档，补充新版式、搜索与配置说明
+
 ## [0.2.2] - 2026-09-06
 
--- feat: 支持 GFM 警告框语法并优化构建与细节
+- feat: 支持 GFM 警告框语法并优化构建与细节
 - docs: 修复多语言 GFM 文档格式与脚本告警框处理逻辑
 - feat: 优化导航栏背景样式
 - style: 重构导航配置表格样式与交互逻辑
