@@ -3,35 +3,22 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import readline from "node:readline";
-import { execSync } from "node:child_process";
+import { spawn } from "node:child_process";
 
 const require = createRequire(import.meta.url);
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const cursorUp = (n) => process.stdout.write(`\x1b[${n}A`);
-const cursorDown = (n) => process.stdout.write(`\x1b[${n}B`);
-const cursorLeft = (n) => process.stdout.write(`\x1b[${n}D`);
-const clearLine = () => process.stdout.write("\x1b[2K\r");
 
-async function typewriter(text, speed = 30, newLine = true) {
-  for (let i = 0; i < text.length; i++) {
-    process.stdout.write(text[i]);
-    await delay(speed);
-  }
-  if (newLine) process.stdout.write("\n");
-}
+const RESET = "\x1b[0m";
+const GREEN = "\x1b[32m";
+const YELLOW = "\x1b[33m";
+const RED = "\x1b[31m";
+const MAGENTA = "\x1b[35m";
+const DIM = "\x1b[2m";
+const BOLD = "\x1b[1m";
 
-async function slideText(texts, interval = 1000) {
-  for (let i = 0; i < texts.length; i++) {
-    if (i > 0) {
-      clearLine();
-      await delay(300);
-    }
-    process.stdout.write(texts[i]);
-    await delay(interval);
-  }
-  process.stdout.write("\n");
-}
+// 绿色菱形作为每个问题的前缀
+const Q = `${GREEN}◆${RESET}`;
 
 async function printBanner() {
   console.log(`\x1b[36m
@@ -46,9 +33,7 @@ async function printBanner() {
 
 let rl = null;
 function getRl() {
-  if (!rl) {
-    rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  }
+  if (!rl) rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   return rl;
 }
 const ask = (q) => new Promise((res) => getRl().question(q, (a) => res(a)));
@@ -57,6 +42,12 @@ function closeRl() {
     rl.close();
     rl = null;
   }
+}
+
+/** 打印「问题 + 答案」，答案缩进两格，与参考图一致 */
+function qa(question, answer) {
+  console.log(`${Q} ${question}`);
+  console.log(`  ${answer}`);
 }
 
 function copyRecursive(src, dest, mode = "overwrite") {
@@ -89,13 +80,11 @@ const userFiles = [
 ];
 
 function copyUserFiles(srcDir, destDir, mode = "overwrite") {
-  userFiles.forEach(name => {
+  userFiles.forEach((name) => {
     const srcPath = path.join(srcDir, name);
     const destPath = path.join(destDir, name);
     if (fs.existsSync(srcPath)) {
-      process.stdout.write(`\x1b[34m📂\x1b[0m `);
-      typewriter(name, 20, false);
-      process.stdout.write(`\x1b[32m ✅\x1b[0m\n`);
+      process.stdout.write(`  ${DIM}·${RESET} ${name}\n`);
       copyRecursive(srcPath, destPath, mode);
     }
   });
@@ -118,165 +107,183 @@ function resolveTemplateDir() {
   }
 }
 
-function selectOption(question, options, defaultIndex = 0) {
+/**
+ * 单选列表（仿 vuepress-theme-plume）
+ *
+ * 先打印 `◆ 问题`，再列出选项，选中项用绿色 ❯ 高亮；
+ * 确认后清掉所有选项行，只留下缩进的答案，保持终端输出干净。
+ */
+function select(question, options, defaultIndex = 0) {
   return new Promise((resolve) => {
+    console.log(`${Q} ${question}`);
+
     if (!process.stdin.isTTY) {
-      resolve(defaultIndex);
+      const answer = options[defaultIndex] || "";
+      console.log(`  ${answer}`);
+      resolve(answer);
       return;
     }
 
     const rlInstance = getRl();
     readline.emitKeypressEvents(process.stdin, rlInstance);
     process.stdin.setRawMode(true);
-    
-    let selectedIndex = defaultIndex;
-    let isFirstDisplay = true;
-    
-    function displayOptions() {
-      if (isFirstDisplay) {
-        console.log();
-        isFirstDisplay = false;
-      } else {
-        const totalLines = options.length + 2;
-        for (let i = 0; i < totalLines; i++) {
-          readline.cursorTo(process.stdout, 0);
-          readline.moveCursor(process.stdout, 0, -1);
-          readline.clearLine(process.stdout, 0);
-        }
+
+    let selected = defaultIndex;
+    const total = options.length;
+
+    const render = () => {
+      for (let i = 0; i < total; i++) {
+        readline.cursorTo(process.stdout, 0);
+        readline.clearLine(process.stdout, 0);
+        process.stdout.write(
+          i === selected ? `  ${BOLD}${GREEN}❯ ${options[i]}${RESET}` : `  ${options[i]}`
+        );
+        if (i < total - 1) process.stdout.write("\n");
       }
-      
-      console.log(`\x1b[1m${question}\x1b[0m`);
-      
-      options.forEach((option, index) => {
-        const isSelected = index === selectedIndex;
-        const prefix = isSelected ? '\x1b[36m▶\x1b[0m' : '  ';
-        const optionText = isSelected ? `\x1b[1;36m${option}\x1b[0m` : option;
-        console.log(`${prefix} ${optionText}`);
-      });
-      
-      console.log('\x1b[33m按 Enter 确认选择，使用 ↑ ↓ 键切换选项\x1b[0m');
-    }
-    
-    function cleanup() {
+    };
+
+    // 从最后一行选项回到第一行选项处，便于重绘
+    const toTop = () => readline.moveCursor(process.stdout, 0, -(total - 1));
+
+    const cleanup = () => {
       process.stdin.setRawMode(false);
-      process.stdin.removeListener('keypress', onKeypress);
-    }
-    
-    function onKeypress(chunk, key) {
-      if (key && key.name === 'return') {
-        const totalLines = options.length + 2;
-        for (let i = 0; i < totalLines; i++) {
+      process.stdin.removeListener("keypress", onKeypress);
+    };
+
+    const onKeypress = (chunk, key) => {
+      if (!key) return;
+      if (key.name === "return") {
+        // 清空所有选项行，回到第一行，输出答案
+        toTop();
+        for (let i = 0; i < total; i++) {
           readline.cursorTo(process.stdout, 0);
-          readline.moveCursor(process.stdout, 0, -1);
           readline.clearLine(process.stdout, 0);
+          if (i < total - 1) process.stdout.write("\n");
         }
-        
+        toTop();
+        console.log(`  ${GREEN}${options[selected]}${RESET}`);
         cleanup();
-        resolve(selectedIndex);
+        resolve(options[selected]);
         return;
       }
-      
-      if (key && key.name === 'up') {
-        selectedIndex = Math.max(0, selectedIndex - 1);
-        displayOptions();
+      if (key.name === "up") {
+        selected = Math.max(0, selected - 1);
+        toTop();
+        render();
         return;
       }
-      
-      if (key && key.name === 'down') {
-        selectedIndex = Math.min(options.length - 1, selectedIndex + 1);
-        displayOptions();
+      if (key.name === "down") {
+        selected = Math.min(total - 1, selected + 1);
+        toTop();
+        render();
         return;
       }
-      
-      if (key && key.ctrl && key.name === 'c') {
+      if (key.ctrl && key.name === "c") {
         cleanup();
         closeRl();
         process.exit(0);
       }
-    }
-    
-    process.stdin.on('keypress', onKeypress);
-    
-    displayOptions();
+    };
+
+    process.stdin.on("keypress", onKeypress);
+    render();
+  });
+}
+
+/** 显示旋转加载动画，任务完成后换成 ✓；用 spawn 异步执行以免动画卡住 */
+function withSpinner(label, task) {
+  return new Promise((resolve, reject) => {
+    const frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+    let i = 0;
+    process.stdout.write(`  ${MAGENTA}⠋${RESET} ${label}..`);
+    const timer = setInterval(() => {
+      i = (i + 1) % frames.length;
+      readline.cursorTo(process.stdout, 2);
+      process.stdout.write(`${MAGENTA}${frames[i]}${RESET} ${label}..`);
+    }, 80);
+    const finish = () => {
+      clearInterval(timer);
+      readline.cursorTo(process.stdout, 0);
+      readline.clearLine(process.stdout, 0);
+    };
+    task()
+      .then((r) => { finish(); process.stdout.write(`  ${GREEN}✓${RESET} ${label}\n`); resolve(r); })
+      .catch((e) => { finish(); reject(e); });
+  });
+}
+
+function runInstall(pm, cwd) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(pm, ["install"], { cwd, stdio: ["ignore", "pipe", "pipe"], shell: true });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("error", reject);
+    child.on("close", (code) =>
+      code === 0 ? resolve() : reject(new Error(out.trim() || `exit ${code}`))
+    );
   });
 }
 
 (async function main() {
   await printBanner();
-  
-  await typewriter("\x1b[35m✨ 欢迎使用 StarRead 主题安装向导\x1b[0m\n", 50);
-  await delay(300);
-  
+  console.log();
+  console.log(`欢迎使用 ${BOLD}StarRead${RESET} 主题安装向导！`);
+  console.log();
+
   const targetDirInput = process.argv[2] || "my-blog";
   const targetPath = path.resolve(process.cwd(), targetDirInput);
   const templateDir = resolveTemplateDir();
 
+  qa("目标目录:", targetDirInput);
+
   let copyMode = "overwrite";
-  if (fs.existsSync(targetPath)) {
-    const files = fs.readdirSync(targetPath);
-    if (files.length > 0) {
-      const ans = (await ask(`\x1b[33m⚠️  目录 "${targetDirInput}" 已存在且非空。覆盖 (y) / 跳过已有 (s) / 取消 (n) [默认 n]: \x1b[0m`))
-        .trim()
-        .toLowerCase();
-      if (ans === "y") copyMode = "overwrite";
-      else if (ans === "s") copyMode = "skip";
-      else {
-        await typewriter("\x1b[31m❌ 操作已取消。\x1b[0m\n", 40);
-        closeRl();
-        process.exit(0);
-      }
+  if (fs.existsSync(targetPath) && fs.readdirSync(targetPath).length > 0) {
+    const choice = await select(`目录 "${targetDirInput}" 已存在，如何处理？`, [
+      "覆盖",
+      "跳过已有文件",
+      "取消",
+    ]);
+    if (choice === "取消") {
+      console.log(`  ${YELLOW}已取消${RESET}`);
+      closeRl();
+      process.exit(0);
     }
-  } else {
+    copyMode = choice === "覆盖" ? "overwrite" : "skip";
+  } else if (!fs.existsSync(targetPath)) {
     fs.mkdirSync(targetPath, { recursive: true });
   }
 
-  await typewriter("\n\x1b[34m🚀 正在创建项目...\x1b[0m\n", 40);
-  await delay(200);
-  
-  process.stdout.write(`\x1b[36m目标目录: \x1b[0m${targetPath}\n`);
-  process.stdout.write(`\x1b[36m复制模式: \x1b[0m${copyMode}\n\n`);
-  
-  await delay(300);
-  
+  console.log();
+  console.log(`${Q} 正在创建项目...`);
   copyUserFiles(templateDir, targetPath, copyMode);
-  
-  await delay(300);
-  await typewriter("\x1b[32m✅ 所有文件已复制到你的项目目录！\x1b[0m\n", 40);
-  await delay(300);
-  
-  const installChoice = await selectOption('👉 是否要立即安装依赖？', ['是 (默认)', '否']);
-  const installNow = installChoice === 0;
-  
-  if (!installNow) {
-    await typewriter('\n\x1b[33mℹ️  你选择了不安装依赖。\x1b[0m\n', 40);
-    await delay(200);
-    await typewriter('   稍后可以手动运行以下命令安装依赖：\n', 30);
-    await typewriter(`   cd ${targetDirInput}\n`, 30);
-    await typewriter('   npm install 或者 pnpm install / yarn install / cnpm install\n\n', 30);
+  console.log(`  ${GREEN}✓ 所有文件已复制到你的项目目录${RESET}`);
+  console.log();
+
+  if ((await select("是否安装依赖?", ["Yes", "No"])) === "No") {
+    console.log();
+    console.log(`  ${YELLOW}稍后可手动运行：${RESET}`);
+    console.log(`  cd ${targetDirInput}`);
+    console.log(`  npm install 或 pnpm install / yarn install`);
+    console.log();
     closeRl();
     process.exit(0);
   }
-  
-  const pmOptions = ['npm (默认)', 'pnpm', 'yarn', 'cnpm'];
-  const pmChoice = await selectOption('👉 请选择包管理器：', pmOptions);
-  
-  const pmMap = ['npm', 'pnpm', 'yarn', 'cnpm'];
-  const pm = pmMap[pmChoice];
-  
-  await typewriter(`\n\x1b[34m📦 使用 ${pm} 安装依赖中...\x1b[0m\n`, 40);
-  await delay(500);
-  
+
+  const pm = await select("请选择包管理器", ["npm", "pnpm", "yarn", "cnpm"], 1);
+  console.log();
+
   try {
-    execSync(`${pm} install`, { cwd: targetPath, stdio: 'inherit' });
-    
-    await delay(500);
-    await typewriter('\n\x1b[32m🎉 初始化完成！\x1b[0m\n', 50);
-    await delay(200);
-    await typewriter('\x1b[35m下一步：\x1b[0m\n', 40);
-    await typewriter(`   cd ${targetDirInput}\n`, 30);
-    await typewriter(`   ${pm} run dev 🚀\n\n`, 30);
+    await withSpinner("安装依赖", () => runInstall(pm, targetPath));
+    console.log();
+    console.log(`  ${GREEN}🎉 初始化完成！${RESET}`);
+    console.log(`  下一步：`);
+    console.log(`  cd ${targetDirInput}`);
+    console.log(`  ${pm} run dev 🚀`);
+    console.log();
   } catch (err) {
-    await typewriter('\n\x1b[31m❌ 依赖安装失败，请手动运行 install\x1b[0m\n', 40);
+    console.log(`  ${RED}依赖安装失败：${err.message}${RESET}`);
+    console.log(`  请手动运行：cd ${targetDirInput} && ${pm} install`);
   } finally {
     closeRl();
   }

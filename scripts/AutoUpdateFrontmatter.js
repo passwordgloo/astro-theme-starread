@@ -26,12 +26,13 @@ const __dirname = path.dirname(__filename);
 
 const packageDir = path.join(__dirname, '..');
 
-const userFiles = [
-  { src: 'starread.config.ts', dest: 'starread.config.ts', type: 'config' },
-  { src: 'astro.config.mjs', dest: 'astro.config.mjs', type: 'config' },
-  { src: 'tsconfig.json', dest: 'tsconfig.json', type: 'config' },
-  { src: 'README.md', dest: 'README.md', type: 'doc' },
-  { src: 'LICENSE', dest: 'LICENSE', type: 'doc' },
+/** 升级会覆盖这些文件，仅用于提示用户提前备份，脚本本身不再自动写入 */
+const OVERWRITE_HINT_FILES = [
+  'starread.config.ts',
+  'astro.config.mjs',
+  'tsconfig.json',
+  'README.md',
+  'LICENSE',
 ];
 
 function getInstalledVersion(currentDir) {
@@ -42,106 +43,53 @@ function getInstalledVersion(currentDir) {
   return null;
 }
 
-function getPackageJsonVersion(currentDir) {
-  const pkgJson = JSON.parse(fs.readFileSync(path.join(currentDir, 'package.json'), 'utf-8'));
-  return pkgJson.dependencies?.['astro-theme-starread'] || null;
-}
-
-function mergeConfig(newConfig, oldConfig) {
-  try {
-    const newMatch = newConfig.match(/export const themeConfig: StarreadThemeConfig = ({[\s\S]*});/);
-    const oldMatch = oldConfig.match(/export const themeConfig: StarreadThemeConfig = ({[\s\S]*});/);
-
-    if (newMatch && oldMatch) {
-      const newConfigObj = eval(`(${newMatch[1]})`);
-      const oldConfigObj = eval(`(${oldMatch[1]})`);
-
-      const merged = deepMerge(newConfigObj, oldConfigObj);
-
-      const mergedConfig = `export const themeConfig: StarreadThemeConfig = ${JSON.stringify(merged, null, 2)};`;
-      return newConfig.replace(newMatch[0], mergedConfig);
-    }
-  } catch (e) {
-    console.error('\x1b[31m警告：无法自动合并配置，将保留用户配置\x1b[0m');
-  }
-
-  return oldConfig;
-}
-
-function deepMerge(target, source) {
-  const result = { ...target };
-  
-  for (const key of Object.keys(source)) {
-    if (key in result && typeof result[key] === 'object' && typeof source[key] === 'object' && !Array.isArray(result[key])) {
-      result[key] = deepMerge(result[key], source[key]);
-    } else {
-      result[key] = source[key];
-    }
-  }
-  
-  return result;
-}
-
+/**
+ * 主题更新检测（仅提醒，不再自动覆盖本地文件）
+ *
+ * 升级会覆盖用户的配置文件，自动合并很容易把注释、格式和自定义结构搞坏，
+ * 所以这里只做版本对比：发现新版本时打印升级命令，并明确告知哪些文件会被覆盖、
+ * 请先备份。是否升级、如何合并，完全交给用户决定。
+ */
 async function checkThemeUpdate() {
   const currentDir = process.cwd();
-  
+
+  // 在主题仓库自身内开发时跳过：node_modules 里的版本与仓库版本本就可能不一致，
+  // 否则每次 dev 都会误报「有新版本」。
+  if (path.resolve(currentDir) === path.resolve(packageDir)) {
+    return;
+  }
+
   if (!fs.existsSync(path.join(currentDir, 'package.json'))) {
     return;
   }
 
-  const pkgJsonVersion = getPackageJsonVersion(currentDir);
-  if (!pkgJsonVersion) {
+  const installedVersion = getInstalledVersion(currentDir);
+  if (!installedVersion) {
     return;
   }
 
   const themeVersion = JSON.parse(fs.readFileSync(path.join(packageDir, 'package.json'), 'utf-8')).version;
-  const installedVersion = getInstalledVersion(currentDir);
 
   if (installedVersion === themeVersion) {
     return;
   }
 
   console.log('');
-  console.log('\x1b[33m⚠️  检测到主题版本更新！\x1b[0m');
-  console.log(`   当前安装：${installedVersion || '未安装'} → 可用：${themeVersion}`);
+  console.log('\x1b[33m⚠️  检测到星阅主题有新版本可用！\x1b[0m');
+  console.log(`   当前安装：${installedVersion}  →  最新：${themeVersion}`);
   console.log('');
-  console.log('\x1b[34m📝 正在更新配置文件...\x1b[0m');
-
-  for (const file of userFiles) {
-    const srcPath = path.join(packageDir, file.src);
-    const destPath = path.join(currentDir, file.dest);
-
-    if (fs.existsSync(destPath)) {
-      const destContent = fs.readFileSync(destPath, 'utf-8');
-      const srcContent = fs.readFileSync(srcPath, 'utf-8');
-
-      if (file.type === 'config') {
-        const updatedContent = mergeConfig(srcContent, destContent);
-        if (updatedContent !== destContent) {
-          fs.writeFileSync(destPath, updatedContent);
-          console.log(`\x1b[32m✅ 更新配置文件：${file.dest}\x1b[0m`);
-        } else {
-          console.log(`\x1b[36mℹ️  配置文件已是最新：${file.dest}\x1b[0m`);
-        }
-      } else {
-        if (srcContent !== destContent) {
-          fs.writeFileSync(destPath, srcContent);
-          console.log(`\x1b[32m✅ 更新文件：${file.dest}\x1b[0m`);
-        } else {
-          console.log(`\x1b[36mℹ️  文件已是最新：${file.dest}\x1b[0m`);
-        }
-      }
-    } else {
-      fs.copyFileSync(srcPath, destPath);
-      console.log(`\x1b[32m✅ 创建文件：${file.dest}\x1b[0m`);
-    }
+  console.log('\x1b[36m升级命令（任选其一）：\x1b[0m');
+  console.log('   pnpm update astro-theme-starread');
+  console.log('   npm update astro-theme-starread');
+  console.log('   yarn up astro-theme-starread');
+  console.log('');
+  console.log('\x1b[31m注意：\x1b[0m');
+  console.log('   升级会覆盖以下文件，升级前请务必备份：');
+  for (const file of OVERWRITE_HINT_FILES) {
+    console.log(`     - ${file}`);
   }
-
-  console.log('');
-  console.log('\x1b[32m🎉 配置文件更新完成！\x1b[0m');
-  console.log('\x1b[35m提示：\x1b[0m');
-  console.log('   如果配置结构有变化，请检查 starread.config.ts 并根据新结构调整你的配置');
-  console.log('   运行 pnpm install 确保依赖已更新');
+  console.log('   其中 starread.config.ts / astro.config.mjs 保存着你的个性化配置，');
+  console.log('   覆盖后需要参照新版结构手动合并，请勿在未备份的情况下直接升级。');
   console.log('');
 }
 
